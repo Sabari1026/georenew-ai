@@ -1,0 +1,30 @@
+{
+  "description": "Representative 12-month solar and wind resource climatology across Indian geographic macro-regions",
+  "regions": {
+    "NorthWest_Arid": {
+      "name": "North-West Arid (Rajasthan, Gujarat)",
+      "monthlySolarGhiKwhM2Day": [4.6, 5.4, 6.2, 6.8, 7.1, 6.4, 5.2, 5.0, 5.8, 5.6, 4.9, 4.4],
+      "monthlyWind100mMps": [4.8, 5.2, 5.6, 6.4, 8.2, 8.9, 8.5, 7.8, 6.1, 4.5, 4.2, 4.4]
+    },
+    "South_Peninsular": {
+      "name": "Southern Peninsular (Tamil Nadu, Karnataka, AP)",
+      "monthlySolarGhiKwhM2Day": [5.3, 5.9, 6.4, 6.3, 5.8, 4.8, 4.6, 4.9, 5.2, 4.9, 4.7, 4.8],
+      "monthlyWind100mMps": [5.5, 5.1, 5.3, 5.8, 8.7, 9.8, 9.4, 8.9, 7.2, 5.0, 5.6, 6.0]
+    },
+    "Central_Deccan": {
+      "name": "Central Deccan (Maharashtra, MP, Telangana)",
+      "monthlySolarGhiKwhM2Day": [4.9, 5.7, 6.4, 6.6, 6.8, 5.1, 4.2, 4.1, 4.8, 5.4, 5.1, 4.7],
+      "monthlyWind100mMps": [4.6, 4.8, 5.1, 5.7, 7.4, 8.1, 7.8, 7.2, 5.5, 4.1, 4.0, 4.3]
+    },
+    "East_Gangetic": {
+      "name": "Eastern & Gangetic (UP, Bihar, West Bengal, Odisha)",
+      "monthlySolarGhiKwhM2Day": [4.2, 5.0, 5.9, 6.3, 6.1, 4.9, 4.1, 4.2, 4.5, 5.1, 4.7, 4.1],
+      "monthlyWind100mMps": [3.8, 4.1, 4.5, 5.0, 5.6, 5.8, 5.4, 4.9, 4.2, 3.5, 3.4, 3.6]
+    },
+    "Himalayan_Highland": {
+      "name": "Western Himalayan & Cold Desert (Ladakh, Himachal)",
+      "monthlySolarGhiKwhM2Day": [4.0, 4.8, 5.8, 6.7, 7.2, 7.5, 6.8, 6.4, 6.3, 5.7, 4.6, 3.8],
+      "monthlyWind100mMps": [5.2, 5.4, 5.8, 6.3, 6.5, 6.2, 5.8, 5.4, 5.1, 4.9, 5.0, 5.1]
+    }
+  }
+}

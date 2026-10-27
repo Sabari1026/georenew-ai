@@ -1,0 +1,162 @@
+/* Energy Comparison Styles */
+.energy-comparison-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.comparison-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.comp-icon {
+  color: var(--color-primary-600);
+}
+
+.period-definitions-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: var(--bg-subtle);
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.period-pill {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dot-baseline {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #64748b;
+}
+
+.dot-adjusted {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-primary-600);
+}
+
+.comparison-row-box {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.box-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.values-comparison-grid {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.val-col {
+  display: flex;
+  flex-direction: column;
+}
+
+.col-label {
+  font-size: 9px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+}
+
+.val-text {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--text-main);
+}
+
+.arrow-col {
+  color: var(--text-subtle);
+}
+
+.delta-badge {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 6px;
+  border-radius: var(--radius-sm);
+}
+
+.delta-positive {
+  background: var(--status-success-bg);
+  color: var(--status-success);
+}
+
+.delta-negative {
+  background: var(--status-danger-bg);
+  color: var(--status-danger);
+}
+
+.total-generation-summary {
+  background: var(--color-primary-50);
+  border: 1px solid var(--color-primary-100);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.summary-lbl {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--color-primary-800);
+  text-transform: uppercase;
+}
+
+.summary-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+}
+
+.summary-row span {
+  color: var(--text-muted);
+  margin-right: 4px;
+}
+
+.comparison-notes-section {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.note-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 10px;
+  color: var(--text-muted);
+  line-height: 1.35;
+}
+
+.note-icon {
+  color: var(--color-primary-600);
+  flex-shrink: 0;
+  margin-top: 1px;
+}

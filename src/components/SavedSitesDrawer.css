@@ -1,0 +1,245 @@
+/* Saved Sites Drawer Styles */
+.drawer-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(2px);
+  z-index: 2500;
+  display: flex;
+  justify-content: flex-end;
+  animation: fadeIn 0.2s ease;
+}
+
+.drawer-panel {
+  width: 380px;
+  max-width: 90vw;
+  height: 100%;
+  background: var(--bg-surface);
+  border-left: 1px solid var(--border-medium);
+  box-shadow: var(--shadow-xl);
+  display: flex;
+  flex-direction: column;
+  animation: slideIn 0.25s ease;
+}
+
+@keyframes slideIn {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+
+.drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border-light);
+}
+
+.drawer-title-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.drawer-icon {
+  color: var(--color-primary-600);
+}
+
+.drawer-title-group h3 {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.count-badge {
+  font-size: 11px;
+  font-weight: 700;
+  background: var(--color-primary-100);
+  color: var(--color-primary-800);
+  padding: 1px 7px;
+  border-radius: var(--radius-full);
+}
+
+.drawer-close-btn {
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  border-radius: var(--radius-sm);
+}
+
+.drawer-close-btn:hover {
+  background: var(--bg-hover);
+  color: var(--text-main);
+}
+
+.drawer-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 20px;
+}
+
+.empty-drawer-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  height: 100%;
+  gap: 10px;
+  color: var(--text-muted);
+}
+
+.empty-icon {
+  color: var(--text-subtle);
+  margin-bottom: 8px;
+}
+
+.empty-drawer-state h4 {
+  font-size: 15px;
+  color: var(--text-main);
+}
+
+.empty-drawer-state p {
+  font-size: 12px;
+  line-height: 1.4;
+  max-width: 260px;
+}
+
+.saved-items-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.saved-site-card {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.saved-site-card:hover {
+  border-color: var(--color-primary-500);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.saved-site-card.selected-for-compare {
+  border-color: var(--color-primary-600);
+  background: var(--color-primary-50);
+}
+
+.card-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.card-name-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pin {
+  color: var(--color-primary-600);
+}
+
+.name {
+  font-size: 13px;
+  color: var(--text-main);
+}
+
+.delete-btn {
+  color: var(--text-subtle);
+  padding: 3px;
+  border-radius: var(--radius-sm);
+}
+
+.delete-btn:hover {
+  color: var(--status-danger);
+  background: var(--status-danger-bg);
+}
+
+.card-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.state-badge {
+  font-size: 10px;
+  background: var(--bg-hover);
+  color: var(--text-muted);
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+}
+
+.rec-text {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-primary-700);
+}
+
+.card-scores-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--text-muted);
+  background: var(--bg-surface);
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+}
+
+.card-footer-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 2px;
+}
+
+.compare-toggle-btn {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  padding: 3px 6px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-medium);
+}
+
+.compare-toggle-btn.active {
+  background: var(--color-primary-600);
+  color: #ffffff;
+  border-color: var(--color-primary-600);
+}
+
+.view-link {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+  color: var(--color-primary-600);
+  font-weight: 700;
+}
+
+.drawer-footer {
+  padding: 14px 20px;
+  border-top: 1px solid var(--border-light);
+  background: var(--bg-surface);
+}
+
+.compare-now-btn {
+  width: 100%;
+}

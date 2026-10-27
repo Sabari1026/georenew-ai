@@ -1,0 +1,186 @@
+/* Map View Styles */
+.map-view-wrapper {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.map-view-wrapper.expanded {
+  position: fixed;
+  top: var(--header-height);
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 100;
+}
+
+.leaflet-map-canvas {
+  width: 100%;
+  height: 100%;
+  outline: none;
+}
+
+/* Custom Marker Styling */
+.leaflet-custom-marker-wrapper {
+  background: transparent;
+  border: none;
+}
+
+.custom-map-marker {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid #ffffff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  transition: transform var(--transition-fast);
+  cursor: pointer;
+}
+
+.custom-map-marker:hover {
+  transform: scale(1.25);
+  z-index: 100;
+}
+
+.custom-map-marker.marker-selected {
+  width: 32px;
+  height: 32px;
+  border-width: 3px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  transform: scale(1.15);
+}
+
+.marker-symbol {
+  font-size: 11px;
+  color: #ffffff;
+  line-height: 1;
+}
+
+.marker-pulse-ring {
+  position: absolute;
+  top: -8px;
+  left: -8px;
+  right: -8px;
+  bottom: -8px;
+  border: 2px solid;
+  border-radius: 50%;
+  animation: markerPulse 1.8s ease-out infinite;
+  pointer-events: none;
+}
+
+@keyframes markerPulse {
+  0% { transform: scale(0.6); opacity: 1; }
+  100% { transform: scale(1.6); opacity: 0; }
+}
+
+/* Coordinate indicator pill */
+.map-coordinate-pill {
+  position: absolute;
+  bottom: 24px;
+  left: 20px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-medium);
+  border-radius: var(--radius-full);
+  box-shadow: var(--shadow-md);
+  padding: 6px 14px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  z-index: 500;
+  pointer-events: none;
+}
+
+.coord-state {
+  background: var(--bg-hover);
+  color: var(--text-main);
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
+  font-size: 10px;
+}
+
+/* Alert banner */
+.map-alert-banner {
+  position: absolute;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--color-primary-900);
+  color: #ffffff;
+  padding: 8px 18px;
+  border-radius: var(--radius-full);
+  box-shadow: var(--shadow-lg);
+  font-size: 12px;
+  font-weight: 600;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  animation: fadeIn 0.2s ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translate(-50%, -10px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+/* Popup contents */
+.site-popup-card {
+  min-width: 200px;
+  max-width: 240px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.popup-site-name {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-main);
+  line-height: 1.2;
+}
+
+.popup-location-sub {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.popup-metrics-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  background: var(--bg-subtle);
+  padding: 8px;
+  border-radius: var(--radius-sm);
+  margin-top: 4px;
+}
+
+.popup-metric {
+  display: flex;
+  flex-direction: column;
+}
+
+.metric-lbl {
+  font-size: 9px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.metric-val {
+  font-size: 11px;
+  color: var(--text-main);
+}
+
+.popup-action-btn {
+  width: 100%;
+  margin-top: 4px;
+}

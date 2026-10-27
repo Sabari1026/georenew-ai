@@ -1,0 +1,62 @@
+/* App Layout Styles */
+.app-root {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background-color: var(--bg-app);
+  overflow-x: hidden;
+}
+
+.app-workspace-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
+}
+
+/* 3-Column Geospatial Dashboard Layout */
+.three-column-dashboard-layout {
+  display: flex;
+  width: 100%;
+  height: calc(100vh - var(--header-height));
+  position: relative;
+  overflow: hidden;
+}
+
+.center-map-column {
+  flex: 1;
+  height: 100%;
+  position: relative;
+  background-color: #cbd5e1;
+  overflow: hidden;
+}
+
+/* Responsive adjustments */
+@media (max-width: 1200px) {
+  :root {
+    --sidebar-left-width: 320px;
+    --sidebar-right-width: 340px;
+  }
+}
+
+@media (max-width: 992px) {
+  .three-column-dashboard-layout {
+    flex-direction: column;
+    height: auto;
+    overflow-y: auto;
+  }
+
+  .left-sidebar-container,
+  .right-sidebar-container {
+    width: 100%;
+    min-width: 100%;
+    height: auto;
+    max-height: 500px;
+  }
+
+  .center-map-column {
+    min-height: 500px;
+    height: 500px;
+  }
+}

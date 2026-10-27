@@ -1,0 +1,111 @@
+/* Map Controls Styles */
+.map-floating-controls {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 500;
+}
+
+.control-button-group {
+  position: relative;
+}
+
+.map-ctrl-btn {
+  width: 40px;
+  height: 40px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-medium);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  transition: all var(--transition-fast);
+  cursor: pointer;
+}
+
+.map-ctrl-btn:hover {
+  background: var(--bg-subtle);
+  color: var(--color-primary-600);
+  border-color: var(--color-primary-500);
+}
+
+.map-ctrl-btn.active {
+  background: var(--color-primary-700);
+  color: #ffffff;
+  border-color: var(--color-primary-800);
+}
+
+.ctrl-badge {
+  font-size: 8px;
+  font-weight: 800;
+  line-height: 1;
+  margin-top: 1px;
+}
+
+/* Flyout Layer Menu */
+.layer-flyout-menu {
+  position: absolute;
+  top: 0;
+  right: 48px;
+  width: 270px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-medium);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-xl);
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  z-index: 1000;
+}
+
+.flyout-header {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 4px 8px 6px;
+  border-bottom: 1px solid var(--border-light);
+}
+
+.layer-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  text-align: left;
+  transition: background var(--transition-fast);
+  color: var(--text-main);
+  background: transparent;
+  border: none;
+}
+
+.layer-option:hover {
+  background: var(--bg-subtle);
+}
+
+.layer-option.selected {
+  background: var(--color-primary-50);
+  color: var(--color-primary-800);
+  border: 1px solid var(--color-primary-100);
+}
+
+.layer-option strong {
+  display: block;
+  font-size: 12px;
+}
+
+.layer-option span {
+  display: block;
+  font-size: 10px;
+  color: var(--text-muted);
+  line-height: 1.2;
+}

@@ -1,0 +1,15 @@
+{
+  "type": "IndiaRenewableStateRegistry",
+  "generated": "2026-03-15",
+  "states": [
+    { "name": "Rajasthan", "region": "North-West", "solarPotentialGwh": 142000, "windPotentialGwh": 284000, "majorParks": ["Bhadla Solar Park", "Fatehgarh Wind-Solar"] },
+    { "name": "Gujarat", "region": "West", "solarPotentialGwh": 121000, "windPotentialGwh": 248000, "majorParks": ["Khavda Renewable Energy Park", "Charanka Solar Park"] },
+    { "name": "Tamil Nadu", "region": "South", "solarPotentialGwh": 89000, "windPotentialGwh": 178000, "majorParks": ["Muppandal Wind Basin", "Kamuthi Solar Complex"] },
+    { "name": "Karnataka", "region": "South", "solarPotentialGwh": 96000, "windPotentialGwh": 154000, "majorParks": ["Pavagada Solar Park", "Gadag Wind Belt"] },
+    { "name": "Maharashtra", "region": "West", "solarPotentialGwh": 84000, "windPotentialGwh": 132000, "majorParks": ["Chalkewadi Plateau", "Shirpur Solar Zone"] },
+    { "name": "Andhra Pradesh", "region": "South", "solarPotentialGwh": 92000, "windPotentialGwh": 145000, "majorParks": ["Kurnool Ultra Mega Solar", "Nambulapulakunta"] },
+    { "name": "Madhya Pradesh", "region": "Central", "solarPotentialGwh": 88000, "windPotentialGwh": 95000, "majorParks": ["Rewa Ultra Mega Solar", "Mandsaur Cluster"] },
+    { "name": "Uttar Pradesh", "region": "North", "solarPotentialGwh": 76000, "windPotentialGwh": 22000, "majorParks": ["Bundelkhand Solar Corridor", "Mirzapur Vindhyan"] },
+    { "name": "Ladakh", "region": "North", "solarPotentialGwh": 65000, "windPotentialGwh": 38000, "majorParks": ["Pang-Debring High Altitude Solar", "Nyoma Basin"] }
+  ]
+}

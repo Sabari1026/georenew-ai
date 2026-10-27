@@ -1,0 +1,28 @@
+/* Right Sidebar Styles */
+.right-sidebar-container {
+  width: var(--sidebar-right-width);
+  min-width: var(--sidebar-right-width);
+  height: calc(100vh - var(--header-height));
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: var(--bg-app);
+  border-left: 1px solid var(--border-light);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  box-sizing: border-box;
+}
+
+.dossier-btn {
+  width: 100%;
+  margin-bottom: 16px;
+  gap: 8px;
+  font-weight: 700;
+  color: var(--color-primary-700);
+  border-color: var(--color-primary-500);
+}
+
+.dossier-btn:hover {
+  background: var(--color-primary-50);
+}

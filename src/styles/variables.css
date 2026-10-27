@@ -1,0 +1,140 @@
+/* GeoRenew AI Design System Variables */
+
+:root {
+  /* Brand Palette - Deep Forest Green & Vibrant Emerald */
+  --color-primary-900: #022c22;
+  --color-primary-800: #064e3b;
+  --color-primary-700: #065f46;
+  --color-primary-600: #059669;
+  --color-primary-500: #10b981;
+  --color-primary-100: #d1fae5;
+  --color-primary-50: #ecfdf5;
+
+  /* Accent & Secondary */
+  --color-accent-amber: #d97706;
+  --color-accent-amber-light: #fef3c7;
+  --color-accent-blue: #0284c7;
+  --color-accent-blue-light: #e0f2fe;
+  --color-accent-purple: #7c3aed;
+  --color-accent-purple-light: #ede9fe;
+
+  /* Status Colors */
+  --status-success: #16a34a;
+  --status-success-bg: #dcfce7;
+  --status-warning: #ea580c;
+  --status-warning-bg: #ffedd5;
+  --status-danger: #dc2626;
+  --status-danger-bg: #fee2e2;
+  --status-info: #2563eb;
+  --status-info-bg: #dbeafe;
+
+  /* Recommendation Categories */
+  --rec-solar-bg: #fef9c3;
+  --rec-solar-text: #854d0e;
+  --rec-solar-border: #facc15;
+  --rec-wind-bg: #e0f2fe;
+  --rec-wind-text: #0369a1;
+  --rec-wind-border: #38bdf8;
+  --rec-both-bg: #d1fae5;
+  --rec-both-text: #065f46;
+  --rec-both-border: #34d399;
+  --rec-limited-bg: #ffedd5;
+  --rec-limited-text: #9a3412;
+  --rec-limited-border: #fb923c;
+  --rec-neither-bg: #fee2e2;
+  --rec-neither-text: #991b1b;
+  --rec-neither-border: #f87171;
+  --rec-insufficient-bg: #f1f5f9;
+  --rec-insufficient-text: #475569;
+  --rec-insufficient-border: #cbd5e1;
+
+  /* Neutrals (Light Theme Default) */
+  --bg-app: #f8fafc;
+  --bg-surface: #ffffff;
+  --bg-surface-elevated: #ffffff;
+  --bg-subtle: #f1f5f9;
+  --bg-hover: #e2e8f0;
+
+  --text-main: #0f172a;
+  --text-muted: #475569;
+  --text-subtle: #94a3b8;
+  --text-inverse: #ffffff;
+
+  --border-light: #e2e8f0;
+  --border-medium: #cbd5e1;
+  --border-focus: #059669;
+
+  /* Typography */
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+
+  /* Elevation & Shadows */
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.08), 0 2px 4px -1px rgba(0, 0, 0, 0.04);
+  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -2px rgba(0, 0, 0, 0.03);
+  --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+
+  /* Dimensions */
+  --header-height: 64px;
+  --sidebar-left-width: 350px;
+  --sidebar-right-width: 380px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-full: 9999px;
+
+  --transition-fast: 0.15s ease;
+  --transition-normal: 0.25s ease;
+}
+
+/* Dark Theme Overrides */
+[data-theme='dark'] {
+  --bg-app: #0b1120;
+  --bg-surface: #0f172a;
+  --bg-surface-elevated: #1e293b;
+  --bg-subtle: #1e293b;
+  --bg-hover: #334155;
+
+  --text-main: #f8fafc;
+  --text-muted: #94a3b8;
+  --text-subtle: #64748b;
+  --text-inverse: #0f172a;
+
+  --border-light: #1e293b;
+  --border-medium: #334155;
+  --border-focus: #10b981;
+
+  --color-primary-900: #064e3b;
+  --color-primary-800: #065f46;
+  --color-primary-700: #059669;
+  --color-primary-100: #064e3b;
+  --color-primary-50: #022c22;
+
+  --rec-solar-bg: #422006;
+  --rec-solar-text: #fef08a;
+  --rec-solar-border: #854d0e;
+
+  --rec-wind-bg: #082f49;
+  --rec-wind-text: #bae6fd;
+  --rec-wind-border: #0369a1;
+
+  --rec-both-bg: #064e3b;
+  --rec-both-text: #a7f3d0;
+  --rec-both-border: #059669;
+
+  --rec-limited-bg: #431407;
+  --rec-limited-text: #fed7aa;
+  --rec-limited-border: #9a3412;
+
+  --rec-neither-bg: #450a0a;
+  --rec-neither-text: #fecaca;
+  --rec-neither-border: #991b1b;
+
+  --rec-insufficient-bg: #1e293b;
+  --rec-insufficient-text: #cbd5e1;
+  --rec-insufficient-border: #475569;
+
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.5);
+}

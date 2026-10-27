@@ -1,0 +1,145 @@
+/* Land Report Styles */
+.land-report-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.land-primary-metrics {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 8px;
+}
+
+.land-area-box, .land-score-box {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.box-lbl {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+}
+
+.area-number {
+  display: flex;
+  flex-direction: column;
+  margin-top: 2px;
+}
+
+.area-number .num {
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--text-main);
+  line-height: 1;
+}
+
+.area-number .unit {
+  font-size: 10px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.score-val-row {
+  display: flex;
+  align-items: baseline;
+  gap: 2px;
+  margin-top: 4px;
+}
+
+.score-num {
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--color-primary-600);
+  line-height: 1;
+}
+
+.score-max {
+  font-size: 12px;
+  color: var(--text-subtle);
+}
+
+.land-attributes-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: var(--bg-subtle);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  border: 1px solid var(--border-light);
+}
+
+.attr-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+}
+
+.attr-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-muted);
+}
+
+.attr-val {
+  color: var(--text-main);
+  font-weight: 600;
+  text-align: right;
+}
+
+/* Disclaimer banner */
+.land-disclaimer-banner {
+  display: flex;
+  gap: 8px;
+  padding: 8px 10px;
+  background: var(--rec-limited-bg);
+  border: 1px solid var(--rec-limited-border);
+  border-radius: var(--radius-sm);
+  color: var(--rec-limited-text);
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.disclaimer-icon {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.disclaimer-text strong {
+  display: block;
+  font-size: 11px;
+  margin-bottom: 2px;
+}
+
+.disclaimer-text p {
+  font-size: 10px;
+}
+
+.land-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 6px;
+  border-top: 1px solid var(--border-light);
+  font-size: 10px;
+  color: var(--text-subtle);
+}
+
+.provenance-tag {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.source-label {
+  font-weight: 600;
+}

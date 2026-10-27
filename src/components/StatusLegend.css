@@ -1,0 +1,113 @@
+/* Status Legend Styles */
+.status-legend-card {
+  position: absolute;
+  bottom: 24px;
+  right: 20px;
+  width: 250px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-medium);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+  padding: 12px;
+  z-index: 500;
+  font-size: 11px;
+}
+
+.legend-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border-light);
+}
+
+.legend-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  color: var(--text-main);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.legend-close-btn {
+  font-size: 16px;
+  line-height: 1;
+  color: var(--text-muted);
+}
+.legend-close-btn:hover {
+  color: var(--text-main);
+}
+
+.legend-scale-section {
+  margin-bottom: 10px;
+}
+
+.scale-title {
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+
+.gradient-bar {
+  height: 8px;
+  border-radius: var(--radius-full);
+  margin-bottom: 4px;
+}
+
+.solar-gradient {
+  background: linear-gradient(90deg, #fef08a, #f59e0b, #b45309);
+}
+
+.wind-gradient {
+  background: linear-gradient(90deg, #bae6fd, #0284c7, #1e3a8a);
+}
+
+.scale-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  color: var(--text-subtle);
+}
+
+.legend-items-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.legend-category-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-main);
+}
+
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  border: 1px solid rgba(0,0,0,0.15);
+}
+
+.dot-solar { background-color: #facc15; }
+.dot-wind { background-color: #38bdf8; }
+.dot-both { background-color: #10b981; }
+.dot-limited { background-color: #fb923c; }
+.dot-neither { background-color: #ef4444; }
+.dot-insufficient { background-color: #94a3b8; }
+
+.legend-footer-note {
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border-light);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-muted);
+  font-size: 10px;
+  font-weight: 600;
+}

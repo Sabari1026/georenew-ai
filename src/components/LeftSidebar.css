@@ -1,0 +1,327 @@
+/* Left Sidebar Styles */
+.left-sidebar-container {
+  width: var(--sidebar-left-width);
+  min-width: var(--sidebar-left-width);
+  height: calc(100vh - var(--header-height));
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: var(--bg-app);
+  border-right: 1px solid var(--border-light);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  box-sizing: border-box;
+}
+
+/* Location Identity Card */
+.location-identity-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.identity-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.location-pin-wrap {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  background: var(--color-primary-100);
+  color: var(--color-primary-700);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.location-title-wrap {
+  flex: 1;
+  min-width: 0;
+}
+
+.location-name {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-main);
+  line-height: 1.25;
+}
+
+.location-region {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.save-toggle-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-subtle);
+  border: 1px solid var(--border-light);
+  background: var(--bg-surface);
+  transition: all var(--transition-fast);
+}
+
+.save-toggle-btn:hover {
+  color: var(--color-primary-600);
+  background: var(--bg-subtle);
+}
+
+.save-toggle-btn.saved {
+  background: var(--color-primary-100);
+  color: var(--color-primary-700);
+  border-color: var(--color-primary-500);
+}
+
+.coords-elevation-row {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 8px;
+  background: var(--bg-subtle);
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+}
+
+.coord-block, .elevation-block {
+  display: flex;
+  flex-direction: column;
+}
+
+.coord-block .lbl, .elevation-block .lbl {
+  font-size: 9px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+}
+
+.coord-block .val, .elevation-block .val {
+  font-size: 11px;
+  color: var(--text-main);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.site-type-badge-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.type-chip {
+  font-size: 10px;
+  font-weight: 600;
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border-light);
+  text-transform: capitalize;
+}
+
+/* Solar & Wind Resource Cards */
+.solar-resource-card, .wind-resource-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.resource-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.title-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.solar-icon {
+  color: #f59e0b;
+}
+
+.wind-icon {
+  color: #0284c7;
+}
+
+.title-group h4 {
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.resource-grade {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+}
+
+.grade-solar {
+  background: var(--rec-solar-bg);
+  color: var(--rec-solar-text);
+  border: 1px solid var(--rec-solar-border);
+}
+
+.grade-wind {
+  background: var(--rec-wind-bg);
+  color: var(--rec-wind-text);
+  border: 1px solid var(--rec-wind-border);
+}
+
+.score-progress-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.score-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+}
+
+.score-label {
+  color: var(--text-muted);
+}
+
+.score-value {
+  color: var(--text-main);
+}
+
+.score-bar-track {
+  width: 100%;
+  height: 6px;
+  background: var(--border-light);
+  border-radius: var(--radius-full);
+  overflow: hidden;
+}
+
+.score-bar-fill {
+  height: 100%;
+  border-radius: var(--radius-full);
+  transition: width var(--transition-normal);
+}
+
+.fill-solar {
+  background: linear-gradient(90deg, #facc15, #ea580c);
+}
+
+.fill-wind {
+  background: linear-gradient(90deg, #38bdf8, #1d4ed8);
+}
+
+.resource-metrics-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.resource-metric-box {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+}
+
+.metric-title {
+  font-size: 9px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+}
+
+.metric-large {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  margin: 3px 0;
+}
+
+.metric-large .val {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--text-main);
+}
+
+.metric-large .unit {
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.sub-hint {
+  font-size: 9px;
+  color: var(--text-subtle);
+}
+
+.unit-clarity-notice {
+  display: flex;
+  gap: 6px;
+  padding: 8px 10px;
+  background: var(--bg-subtle);
+  border-radius: var(--radius-sm);
+  font-size: 10px;
+  color: var(--text-muted);
+  line-height: 1.35;
+}
+
+.info-icon {
+  color: var(--color-primary-600);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+/* Hub Height Warning */
+.hub-height-warning-banner {
+  display: flex;
+  gap: 8px;
+  padding: 8px 10px;
+  background: var(--rec-limited-bg);
+  border: 1px solid var(--rec-limited-border);
+  border-radius: var(--radius-sm);
+  color: var(--rec-limited-text);
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.warning-icon {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.warning-content strong {
+  display: block;
+  font-size: 11px;
+  margin-bottom: 2px;
+}
+
+.warning-content p {
+  font-size: 10px;
+}
+
+.wind-variability-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  color: var(--text-muted);
+  padding: 6px 10px;
+  background: var(--bg-subtle);
+  border-radius: var(--radius-sm);
+}
+
+.wind-variability-row strong {
+  color: var(--text-main);
+}
