@@ -1,7 +1,7 @@
 // src/components/MapControls.tsx
 import React, { useState } from 'react';
 import {
-  Compass,
+  Globe,
   Crosshair,
   Layers,
   Sun,
@@ -10,15 +10,25 @@ import {
   Minimize2,
   HelpCircle,
   Map as MapIcon,
-  ShieldAlert
+  Mountain,
+  Trees,
+  Satellite,
+  BookmarkCheck
 } from 'lucide-react';
 import './MapControls.css';
 
+export type BasemapMode = 'street' | 'satellite' | 'terrain';
+export type MapOverlayMode = 'standard' | 'solar' | 'wind' | 'hybrid' | 'landcover' | 'terrain';
+
 interface MapControlsProps {
-  onResetToIndia: () => void;
+  onResetToWorld: () => void;
   onLocateSelected: () => void;
-  activeLayer: 'standard' | 'solar' | 'wind' | 'combined' | 'land';
-  onChangeLayer: (layer: 'standard' | 'solar' | 'wind' | 'combined' | 'land') => void;
+  basemap: BasemapMode;
+  onChangeBasemap: (basemap: BasemapMode) => void;
+  activeLayer: MapOverlayMode;
+  onChangeLayer: (layer: MapOverlayMode) => void;
+  showBenchmarks: boolean;
+  onToggleBenchmarks: () => void;
   showLegend: boolean;
   onToggleLegend: () => void;
   isExpanded: boolean;
@@ -26,10 +36,14 @@ interface MapControlsProps {
 }
 
 export const MapControls: React.FC<MapControlsProps> = ({
-  onResetToIndia,
+  onResetToWorld,
   onLocateSelected,
+  basemap,
+  onChangeBasemap,
   activeLayer,
   onChangeLayer,
+  showBenchmarks,
+  onToggleBenchmarks,
   showLegend,
   onToggleLegend,
   isExpanded,
@@ -39,12 +53,12 @@ export const MapControls: React.FC<MapControlsProps> = ({
 
   return (
     <div className="map-floating-controls no-print">
-      {/* Layer selector button */}
+      {/* Layer & Basemap selector button */}
       <div className="control-button-group">
         <button
           className={`map-ctrl-btn ${showLayerMenu ? 'active' : ''}`}
           onClick={() => setShowLayerMenu(!showLayerMenu)}
-          title="Switch Map Layers (Solar, Wind, Land, Combined)"
+          title="Switch Basemap & Suitability Overlays"
         >
           <Layers size={18} />
           <span className="ctrl-badge">{activeLayer.slice(0, 3).toUpperCase()}</span>
@@ -52,7 +66,34 @@ export const MapControls: React.FC<MapControlsProps> = ({
 
         {showLayerMenu && (
           <div className="layer-flyout-menu">
-            <div className="flyout-header">Select Map Suitability Layer</div>
+            <div className="flyout-header">Basemap Style</div>
+            <div className="basemap-pill-row">
+              <button
+                className={`basemap-pill ${basemap === 'street' ? 'selected' : ''}`}
+                onClick={() => onChangeBasemap('street')}
+              >
+                <MapIcon size={12} />
+                <span>Street</span>
+              </button>
+              <button
+                className={`basemap-pill ${basemap === 'satellite' ? 'selected' : ''}`}
+                onClick={() => onChangeBasemap('satellite')}
+              >
+                <Satellite size={12} />
+                <span>Satellite</span>
+              </button>
+              <button
+                className={`basemap-pill ${basemap === 'terrain' ? 'selected' : ''}`}
+                onClick={() => onChangeBasemap('terrain')}
+              >
+                <Mountain size={12} />
+                <span>Terrain</span>
+              </button>
+            </div>
+
+            <div className="flyout-header" style={{ marginTop: 6 }}>
+              Intelligence Overlay
+            </div>
 
             <button
               className={`layer-option ${activeLayer === 'standard' ? 'selected' : ''}`}
@@ -61,10 +102,10 @@ export const MapControls: React.FC<MapControlsProps> = ({
                 setShowLayerMenu(false);
               }}
             >
-              <MapIcon size={16} />
+              <Globe size={16} />
               <div>
-                <strong>Standard Geographic</strong>
-                <span>OpenStreetMap standard tiles & all 200 sites</span>
+                <strong>Global Decision View</strong>
+                <span>Recommendation colors &amp; selected site focus</span>
               </div>
             </button>
 
@@ -77,8 +118,8 @@ export const MapControls: React.FC<MapControlsProps> = ({
             >
               <Sun size={16} />
               <div>
-                <strong>Solar Resource Suitability</strong>
-                <span>Color-coded by daily solar GHI (kWh/m²/day)</span>
+                <strong>Solar Suitability Overlay</strong>
+                <span>Solar GHI scale &amp; irradiation screening ring</span>
               </div>
             </button>
 
@@ -91,43 +132,68 @@ export const MapControls: React.FC<MapControlsProps> = ({
             >
               <Wind size={16} />
               <div>
-                <strong>Wind Resource Suitability</strong>
-                <span>Color-coded by 100m hub-height wind speed</span>
+                <strong>Wind Suitability Overlay</strong>
+                <span>100m hub-height wind speed scale &amp; footprint</span>
               </div>
             </button>
 
             <button
-              className={`layer-option ${activeLayer === 'combined' ? 'selected' : ''}`}
+              className={`layer-option ${activeLayer === 'hybrid' ? 'selected' : ''}`}
               onClick={() => {
-                onChangeLayer('combined');
+                onChangeLayer('hybrid');
                 setShowLayerMenu(false);
               }}
             >
-              <Compass size={16} />
+              <Layers size={16} />
               <div>
-                <strong>Combined Solar-Wind Feasibility</strong>
-                <span>Highlights co-located hybrid renewable clusters</span>
+                <strong>Hybrid Feasibility Overlay</strong>
+                <span>Combined solar + wind suitability highlights</span>
               </div>
             </button>
 
             <button
-              className={`layer-option ${activeLayer === 'land' ? 'selected' : ''}`}
+              className={`layer-option ${activeLayer === 'landcover' ? 'selected' : ''}`}
               onClick={() => {
-                onChangeLayer('land');
+                onChangeLayer('landcover');
                 setShowLayerMenu(false);
               }}
             >
-              <ShieldAlert size={16} />
+              <Trees size={16} />
               <div>
-                <strong>Land Availability & Terrain</strong>
-                <span>Hectares available, slope gradient, setbacks</span>
+                <strong>ESA WorldCover Land Cover</strong>
+                <span>Global 10m sentinel land-cover WMS overlay</span>
+              </div>
+            </button>
+
+            <button
+              className={`layer-option ${activeLayer === 'terrain' ? 'selected' : ''}`}
+              onClick={() => {
+                onChangeLayer('terrain');
+                onChangeBasemap('terrain');
+                setShowLayerMenu(false);
+              }}
+            >
+              <Mountain size={16} />
+              <div>
+                <strong>Terrain &amp; Topographic View</strong>
+                <span>Contour relief &amp; slope screening context</span>
               </div>
             </button>
           </div>
         )}
       </div>
 
-      {/* Recenter on Selected Site */}
+      {/* Toggle 200 reference benchmark markers */}
+      <button
+        className={`map-ctrl-btn ${showBenchmarks ? 'active' : ''}`}
+        onClick={onToggleBenchmarks}
+        title={showBenchmarks ? 'Hide Curated Reference Markers' : 'Show Curated Reference Markers'}
+      >
+        <BookmarkCheck size={17} />
+        <span className="ctrl-badge">REF</span>
+      </button>
+
+      {/* Recenter on Selected Location */}
       <button
         className="map-ctrl-btn"
         onClick={onLocateSelected}
@@ -136,13 +202,13 @@ export const MapControls: React.FC<MapControlsProps> = ({
         <Crosshair size={18} />
       </button>
 
-      {/* Reset view to entire India */}
+      {/* Reset view to Global Overview */}
       <button
         className="map-ctrl-btn"
-        onClick={onResetToIndia}
-        title="Reset Map to Pan-India Overview"
+        onClick={onResetToWorld}
+        title="Reset Map to Global Overview"
       >
-        <Compass size={18} />
+        <Globe size={18} />
       </button>
 
       {/* Toggle Legend */}

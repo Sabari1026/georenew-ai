@@ -1,27 +1,17 @@
 // src/components/EnergyComparison.tsx
 import React from 'react';
-import {
-  TrendingUp,
-  TrendingDown,
-  Sun,
-  Wind,
-  Layers,
-  ArrowRight,
-  Info,
-  Calendar
-} from 'lucide-react';
-import { CalculationResult, UserPlanningConfig } from '../types';
+import { Sun, Wind, Calendar, Info } from 'lucide-react';
+import { GlobalSiteAnalysis, UserPlanningConfig } from '../types';
+import { DataStatusBadge } from './DataStatusBadge';
 import './EnergyComparison.css';
 
 interface EnergyComparisonProps {
-  calculation: CalculationResult;
+  analysis: GlobalSiteAnalysis;
   config: UserPlanningConfig;
 }
 
-export const EnergyComparison: React.FC<EnergyComparisonProps> = ({
-  calculation,
-  config
-}) => {
+export const EnergyComparison: React.FC<EnergyComparisonProps> = ({ analysis, config }) => {
+  const { solar, wind, profitability } = analysis;
   const isSolarActive = config.technology === 'solar-only' || config.technology === 'solar-wind-combined';
   const isWindActive = config.technology === 'wind-only' || config.technology === 'solar-wind-combined';
 
@@ -30,142 +20,90 @@ export const EnergyComparison: React.FC<EnergyComparisonProps> = ({
       <div className="comparison-header">
         <div className="title-group">
           <Calendar size={16} className="comp-icon" />
-          <h4>Baseline vs Weather-Adjusted Generation</h4>
+          <h4>Energy Generation Forecast</h4>
         </div>
+        <DataStatusBadge status="MODELLED ESTIMATE" compact />
       </div>
 
-      <div className="period-definitions-bar">
-        <div className="period-pill">
-          <span className="dot dot-baseline"></span>
-          <span><strong>Baseline:</strong> Long-term reference climatology</span>
-        </div>
-        <div className="period-pill">
-          <span className="dot dot-adjusted"></span>
-          <span><strong>Weather-Adjusted:</strong> Telemetry-scaled estimate</span>
-        </div>
-      </div>
-
-      {/* Solar Comparison Card */}
       {isSolarActive && (
         <div className="comparison-row-box">
           <div className="box-title">
             <Sun size={14} className="solar-c" />
-            <span>Solar Generation Output</span>
+            <span>Solar PV Output ({solar.installedCapacityKwp} kWp)</span>
           </div>
-
           <div className="values-comparison-grid">
             <div className="val-col">
-              <span className="col-label">Annual Baseline</span>
+              <span className="col-label">Annual Yield</span>
               <strong className="val-text">
-                {(calculation.baselineAnnualSolarKwh / 1000).toLocaleString(undefined, { maximumFractionDigits: 0 })} MWh
+                {solar.estimatedAnnualEnergyKwh !== null
+                  ? `${(solar.estimatedAnnualEnergyKwh / 1000).toLocaleString(undefined, { maximumFractionDigits: 0 })} MWh/yr`
+                  : 'Unavailable'}
               </strong>
             </div>
-
-            <div className="arrow-col">
-              <ArrowRight size={14} />
-            </div>
-
             <div className="val-col">
-              <span className="col-label">Weather Adjusted</span>
+              <span className="col-label">Eq. Peak Sun Hrs</span>
               <strong className="val-text">
-                {(calculation.currentAdjustedSolarKwh / 1000).toLocaleString(undefined, { maximumFractionDigits: 0 })} MWh
+                {solar.annualEquivalentPeakSunHours !== null
+                  ? `${solar.annualEquivalentPeakSunHours.toLocaleString()} h/yr`
+                  : 'N/A'}
               </strong>
-            </div>
-
-            <div className="delta-col">
-              <div
-                className={`delta-badge ${
-                  calculation.solarDeltaPercent >= 0 ? 'delta-positive' : 'delta-negative'
-                }`}
-              >
-                {calculation.solarDeltaPercent >= 0 ? (
-                  <TrendingUp size={12} />
-                ) : (
-                  <TrendingDown size={12} />
-                )}
-                <span>
-                  {calculation.solarDeltaPercent >= 0 ? '+' : ''}
-                  {calculation.solarDeltaPercent}%
-                </span>
-              </div>
             </div>
           </div>
         </div>
       )}
 
-      {/* Wind Comparison Card */}
       {isWindActive && (
         <div className="comparison-row-box">
           <div className="box-title">
             <Wind size={14} className="wind-c" />
-            <span>Wind Generation Output</span>
+            <span>Wind Turbine Output ({wind.installedCapacityKw.toLocaleString()} kW)</span>
           </div>
-
           <div className="values-comparison-grid">
             <div className="val-col">
-              <span className="col-label">Annual Baseline</span>
+              <span className="col-label">Annual Yield</span>
               <strong className="val-text">
-                {(calculation.baselineAnnualWindKwh / 1000).toLocaleString(undefined, { maximumFractionDigits: 0 })} MWh
+                {wind.estimatedAnnualEnergyKwh !== null
+                  ? `${(wind.estimatedAnnualEnergyKwh / 1000).toLocaleString(undefined, { maximumFractionDigits: 0 })} MWh/yr`
+                  : 'Unavailable'}
               </strong>
             </div>
-
-            <div className="arrow-col">
-              <ArrowRight size={14} />
-            </div>
-
             <div className="val-col">
-              <span className="col-label">Weather Adjusted</span>
+              <span className="col-label">Net Capacity Factor</span>
               <strong className="val-text">
-                {(calculation.currentAdjustedWindKwh / 1000).toLocaleString(undefined, { maximumFractionDigits: 0 })} MWh
+                {wind.estimatedCapacityFactorPercent !== null
+                  ? `${wind.estimatedCapacityFactorPercent}%`
+                  : 'N/A'}
               </strong>
             </div>
-
-            <div className="delta-col">
-              <div
-                className={`delta-badge ${
-                  calculation.windDeltaPercent >= 0 ? 'delta-positive' : 'delta-negative'
-                }`}
-              >
-                {calculation.windDeltaPercent >= 0 ? (
-                  <TrendingUp size={12} />
-                ) : (
-                  <TrendingDown size={12} />
-                )}
-                <span>
-                  {calculation.windDeltaPercent >= 0 ? '+' : ''}
-                  {calculation.windDeltaPercent}%
-                </span>
-              </div>
-            </div>
           </div>
         </div>
       )}
 
-      {/* Combined Output Total */}
-      {config.technology === 'solar-wind-combined' && (
-        <div className="total-generation-summary">
-          <div className="summary-lbl">Combined Hybrid Annual Generation</div>
-          <div className="summary-row">
-            <div className="baseline-total">
-              <span>Baseline:</span>
-              <strong>{(calculation.baselineTotalAnnualKwh / 1000).toLocaleString(undefined, { maximumFractionDigits: 0 })} MWh/yr</strong>
-            </div>
-            <div className="adjusted-total">
-              <span>Adjusted:</span>
-              <strong>{(calculation.currentAdjustedTotalKwh / 1000).toLocaleString(undefined, { maximumFractionDigits: 0 })} MWh/yr</strong>
-            </div>
+      <div className="comparison-row-box" style={{ background: 'var(--color-primary-50)' }}>
+        <div className="values-comparison-grid">
+          <div className="val-col">
+            <span className="col-label">Combined Annual</span>
+            <strong className="val-text">
+              {(profitability.totalAnnualGenerationKwh / 1000).toLocaleString(undefined, {
+                maximumFractionDigits: 0
+              })}{' '}
+              MWh/yr
+            </strong>
+          </div>
+          <div className="val-col">
+            <span className="col-label">{config.projectLifetimeYears}-Yr Lifetime</span>
+            <strong className="val-text">
+              {(profitability.lifetimeGenerationKwh / 1000000).toFixed(1)} GWh
+            </strong>
           </div>
         </div>
-      )}
+      </div>
 
-      {/* Explanatory notes */}
-      <div className="comparison-notes-section">
-        {calculation.explanationNotes.map((note, idx) => (
-          <div key={idx} className="note-item">
-            <Info size={12} className="note-icon" />
-            <span>{note}</span>
-          </div>
-        ))}
+      <div className="unit-clarity-notice" style={{ marginTop: 8 }}>
+        <Info size={12} className="info-icon" />
+        <span>
+          Solar uses PSH × kWp × PR; Wind integrates turbine power curve over monthly wind distributions (0.45%/yr lifetime degradation).
+        </span>
       </div>
     </div>
   );

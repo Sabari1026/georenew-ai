@@ -244,18 +244,24 @@ export function calculateRenewablePlan(
   let currentAdjustedSolarKwh = baselineAnnualSolarKwh;
   let currentAdjustedWindKwh = baselineAnnualWindKwh;
 
-  if (currentWeather && (currentWeather.status === 'Live' || currentWeather.status === 'Cached')) {
+  if (
+    currentWeather &&
+    (currentWeather.status === 'Live' || currentWeather.status === 'Cached') &&
+    currentWeather.cloudCoverPercent !== null &&
+    currentWeather.windSpeedMps !== null
+  ) {
     // Solar Adjustment: Cloud cover attenuation & solar radiation
-    const cloudFactor = 1.0 - (currentWeather.cloudCoverPercent / 100) * 0.65;
+    const cloudCover = currentWeather.cloudCoverPercent;
+    const cloudFactor = 1.0 - (cloudCover / 100) * 0.65;
     currentAdjustedSolarKwh = Math.round(baselineAnnualSolarKwh * Math.max(0.2, cloudFactor));
 
-    if (currentWeather.cloudCoverPercent > 60) {
+    if (cloudCover > 60) {
       notes.push(
-        `High cloud cover (${currentWeather.cloudCoverPercent}%) reduces short-term solar generation by ~${Math.round((1 - cloudFactor) * 100)}% compared to baseline clear sky conditions.`
+        `High cloud cover (${cloudCover}%) reduces short-term solar generation by ~${Math.round((1 - cloudFactor) * 100)}% compared to baseline clear sky conditions.`
       );
     } else {
       notes.push(
-        `Clear/mild sky conditions (${currentWeather.cloudCoverPercent}% cloud cover) sustain optimal solar PV irradiance.`
+        `Clear/mild sky conditions (${cloudCover}% cloud cover) sustain optimal solar PV irradiance.`
       );
     }
 

@@ -1,144 +1,277 @@
-// Geocoding Service: Nominatim with India restriction, debouncing, & local 200-site fallback
+// Global Geocoding Service: Open-Meteo Geocoding + Global Nominatim Reverse/Address Search + Coordinate Parser + Geolocation
+import { GlobalLocation, SiteAssessment } from '../types';
 import { siteAssessmentsData } from '../data/siteAssessmentsData';
-import { isWithinIndiaBounds } from '../data/assessmentEngine';
+import { isValidCoordinate, normalizeLongitude } from '../utils/dataValidation';
+import { deduplicateInFlight, fetchJsonWithRetry, getCachedEntry, setCachedEntry } from '../utils/locationCache';
 
 export interface GeocodeResult {
+  id: string;
   displayName: string;
   name: string;
-  state?: string;
+  country: string;
+  countryCode?: string;
+  adminRegion?: string;
   district?: string;
   latitude: number;
   longitude: number;
-  source: 'Nominatim Live' | 'Local Index' | 'Coordinate Input';
+  timezone?: string;
+  elevationM?: number;
+  source: 'Open-Meteo Geocoding' | 'Nominatim Global' | 'Coordinate Input' | 'Curated Atlas';
+  benchmarkSite?: SiteAssessment;
 }
 
-// In-memory geocode cache
-const geocodeCache = new Map<string, GeocodeResult[]>();
-let lastRequestTime = 0;
-const NOMINATIM_MIN_INTERVAL_MS = 1100; // Respect 1 req/sec policy
+const GEOCODE_CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
+let lastNominatimCall = 0;
+const NOMINATIM_MIN_INTERVAL_MS = 1100;
 
 /**
- * Parses user input to see if it's already a latitude/longitude pair
+ * Parses global coordinate strings such as:
+ * "25.2048, 55.2708", "-33.8688 151.2093", "25.2048° N, 55.2708° E", "33.9249°S, 18.4241°E"
  */
 export function parseCoordinates(query: string): { lat: number; lng: number } | null {
   const trimmed = query.trim();
-  // Match patterns like "12.9716, 77.5946" or "12.9716 77.5946" or "12.9716° N, 77.5946° E"
-  const regex = /^(-?\d+(?:\.\d+)?)[,\s]+(-?\d+(?:\.\d+)?)$/;
-  const match = trimmed.match(regex);
-  if (match) {
-    const lat = parseFloat(match[1]);
-    const lng = parseFloat(match[2]);
-    if (!isNaN(lat) && !isNaN(lng)) {
-      return { lat, lng };
-    }
-  }
-  return null;
+
+  // Pattern 1: signed decimal numbers separated by comma or whitespace
+  const decimalRegex = /^(-?\d+(?:\.\d+)?)\s*°?\s*([NS])?[,\s]+(-?\d+(?:\.\d+)?)\s*°?\s*([EW])?$/i;
+  const match = trimmed.match(decimalRegex);
+  if (!match) return null;
+
+  let lat = parseFloat(match[1]);
+  const latHem = match[2]?.toUpperCase();
+  let lng = parseFloat(match[3]);
+  const lngHem = match[4]?.toUpperCase();
+
+  if (Number.isNaN(lat) || Number.isNaN(lng)) return null;
+
+  if (latHem === 'S') lat = -Math.abs(lat);
+  else if (latHem === 'N') lat = Math.abs(lat);
+
+  if (lngHem === 'W') lng = -Math.abs(lng);
+  else if (lngHem === 'E') lng = Math.abs(lng);
+
+  lng = normalizeLongitude(lng);
+
+  if (!isValidCoordinate(lat, lng)) return null;
+  return { lat: Number(lat.toFixed(5)), lng: Number(lng.toFixed(5)) };
+}
+
+interface OpenMeteoGeocodeResponse {
+  results?: Array<{
+    id: number;
+    name: string;
+    latitude: number;
+    longitude: number;
+    elevation?: number;
+    feature_code?: string;
+    population?: number;
+    country_code?: string;
+    country?: string;
+    admin1?: string;
+    admin2?: string;
+    timezone?: string;
+  }>;
+}
+
+interface NominatimSearchItem {
+  place_id: number;
+  display_name: string;
+  name?: string;
+  lat: string;
+  lon: string;
+  address?: {
+    city?: string;
+    town?: string;
+    village?: string;
+    county?: string;
+    state_district?: string;
+    state?: string;
+    region?: string;
+    country?: string;
+    country_code?: string;
+  };
 }
 
 /**
- * Searches locations in India with throttling, caching, and local index fallback
+ * Searches anywhere in the world using Open-Meteo Geocoding API with Nominatim fallback for addresses.
  */
-export async function searchLocationsInIndia(query: string): Promise<GeocodeResult[]> {
+export async function searchLocationsGlobal(
+  query: string,
+  signal?: AbortSignal
+): Promise<GeocodeResult[]> {
   const cleanQuery = query.trim();
   if (cleanQuery.length < 2) return [];
 
-  // 1. Check if user typed direct coordinates
+  // 1. Direct coordinate parsing
   const coords = parseCoordinates(cleanQuery);
   if (coords) {
-    if (isWithinIndiaBounds(coords.lat, coords.lng)) {
-      return [
-        {
-          displayName: `Coordinate Point (${coords.lat.toFixed(4)}°N, ${coords.lng.toFixed(4)}°E)`,
-          name: `Point ${coords.lat.toFixed(4)}, ${coords.lng.toFixed(4)}`,
-          latitude: coords.lat,
-          longitude: coords.lng,
-          source: 'Coordinate Input'
-        }
-      ];
-    } else {
-      throw new Error('Specified coordinates fall outside India geographic boundaries.');
-    }
-  }
-
-  const cacheKey = cleanQuery.toLowerCase();
-  if (geocodeCache.has(cacheKey)) {
-    return geocodeCache.get(cacheKey)!;
-  }
-
-  // 2. Query local 200 sites index first for instant matching
-  const localMatches = searchLocalSitesIndex(cleanQuery);
-
-  // 3. Throttle and query Nominatim for wider geographic search
-  const now = Date.now();
-  const timeSinceLast = now - lastRequestTime;
-  if (timeSinceLast < NOMINATIM_MIN_INTERVAL_MS) {
-    await new Promise((resolve) => setTimeout(resolve, NOMINATIM_MIN_INTERVAL_MS - timeSinceLast));
-  }
-  lastRequestTime = Date.now();
-
-  try {
-    const endpoint = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(
-      cleanQuery
-    )}&format=json&countrycodes=in&limit=6&addressdetails=1`;
-
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 4500);
-
-    const response = await fetch(endpoint, {
-      signal: controller.signal,
-      headers: {
-        'Accept': 'application/json',
-        'User-Agent': 'GeoRenewAI-Platform/1.0 (educational research; contact@georenew.local)'
+    const rev = await reverseGeocodeGlobal(coords.lat, coords.lng, signal);
+    return [
+      {
+        id: `COORD-${coords.lat.toFixed(4)}-${coords.lng.toFixed(4)}`,
+        displayName: rev.displayName,
+        name: rev.name,
+        country: rev.country,
+        countryCode: rev.countryCode,
+        adminRegion: rev.adminRegion,
+        district: rev.district,
+        latitude: coords.lat,
+        longitude: coords.lng,
+        source: 'Coordinate Input'
       }
-    });
-    clearTimeout(timeoutId);
+    ];
+  }
 
-    if (response.ok) {
-      const data = await response.json();
-      const onlineResults: GeocodeResult[] = [];
+  const cacheKey = `geocode_global_${cleanQuery.toLowerCase()}`;
+  const cached = await getCachedEntry<GeocodeResult[]>(cacheKey);
+  if (cached) {
+    return cached.value;
+  }
 
-      for (const item of data) {
-        const lat = parseFloat(item.lat);
-        const lng = parseFloat(item.lon);
+  return deduplicateInFlight(cacheKey, async () => {
+    const results: GeocodeResult[] = [];
 
-        if (isWithinIndiaBounds(lat, lng)) {
-          const address = item.address || {};
-          const district = address.county || address.state_district || address.district;
-          const state = address.state;
+    // 2. Primary Global API: Open-Meteo Geocoding (handles cities, states, countries, regions globally)
+    // Open-Meteo expects place name without comma-separated country, so pass primary token if comma is present
+    const omQueryName = cleanQuery.includes(',') ? cleanQuery.split(',')[0].trim() : cleanQuery;
+    const countryFilterHint = cleanQuery.includes(',')
+      ? cleanQuery.split(',').slice(1).join(',').trim().toLowerCase()
+      : '';
 
-          onlineResults.push({
-            displayName: item.display_name,
-            name: item.name || cleanQuery,
-            state: state,
-            district: district,
-            latitude: lat,
-            longitude: lng,
-            source: 'Nominatim Live'
+    try {
+      const omUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(
+        omQueryName
+      )}&count=12&language=en&format=json`;
+      const omData = await fetchJsonWithRetry<OpenMeteoGeocodeResponse>(omUrl, {
+        timeoutMs: 6000,
+        retries: 1,
+        signal
+      });
+
+      if (omData?.results) {
+        const sorted = [...omData.results].sort((a, b) => {
+          const aMatchesHint =
+            countryFilterHint &&
+            ((a.country || '').toLowerCase().includes(countryFilterHint) ||
+              (a.country_code || '').toLowerCase() === countryFilterHint ||
+              (a.admin1 || '').toLowerCase().includes(countryFilterHint));
+          const bMatchesHint =
+            countryFilterHint &&
+            ((b.country || '').toLowerCase().includes(countryFilterHint) ||
+              (b.country_code || '').toLowerCase() === countryFilterHint ||
+              (b.admin1 || '').toLowerCase().includes(countryFilterHint));
+          if (aMatchesHint !== bMatchesHint) return aMatchesHint ? -1 : 1;
+
+          const aWeight = (a.population || 0) + (a.feature_code === 'ADM1' || a.feature_code === 'PCLI' ? 5000000 : 0);
+          const bWeight = (b.population || 0) + (b.feature_code === 'ADM1' || b.feature_code === 'PCLI' ? 5000000 : 0);
+          return bWeight - aWeight;
+        });
+
+        for (const item of sorted) {
+          if (!isValidCoordinate(item.latitude, item.longitude)) continue;
+          const parts = [item.name, item.admin1, item.country].filter(Boolean);
+          results.push({
+            id: `OM-${item.id}`,
+            displayName: parts.join(', '),
+            name: item.name,
+            country: item.country || 'International',
+            countryCode: item.country_code,
+            adminRegion: item.admin1,
+            district: item.admin2,
+            latitude: item.latitude,
+            longitude: item.longitude,
+            timezone: item.timezone,
+            elevationM: item.elevation,
+            source: 'Open-Meteo Geocoding'
           });
         }
       }
-
-      // Merge online and local results without duplicates
-      const merged = mergeResults(localMatches, onlineResults);
-      geocodeCache.set(cacheKey, merged);
-      return merged;
+    } catch (err: any) {
+      if (err?.name === 'AbortError') throw err;
     }
-  } catch (err) {
-    // Nominatim failed (rate limited, network offline, etc.) -> use local index seamlessly
-    console.warn('Nominatim search failed, falling back to local index:', err);
-  }
 
-  geocodeCache.set(cacheKey, localMatches);
-  return localMatches;
+    // 3. Fallback / Supplement with Global Nominatim if few results or comma-qualified region/address query
+    if ((results.length < 3 || cleanQuery.includes(',')) && !signal?.aborted) {
+      try {
+        const now = Date.now();
+        const waitMs = NOMINATIM_MIN_INTERVAL_MS - (now - lastNominatimCall);
+        if (waitMs > 0) {
+          await new Promise((res) => setTimeout(res, waitMs));
+        }
+        lastNominatimCall = Date.now();
+
+        const nomUrl = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(
+          cleanQuery
+        )}&format=json&limit=6&addressdetails=1&accept-language=en`;
+        const nomData = await fetchJsonWithRetry<NominatimSearchItem[]>(nomUrl, {
+          timeoutMs: 5500,
+          retries: 1,
+          signal,
+          headers: { Accept: 'application/json' }
+        });
+
+        for (const item of nomData || []) {
+          const lat = parseFloat(item.lat);
+          const lng = parseFloat(item.lon);
+          if (!isValidCoordinate(lat, lng)) continue;
+
+          const addr = item.address || {};
+          const shortName =
+            item.name ||
+            addr.city ||
+            addr.town ||
+            addr.village ||
+            addr.state ||
+            addr.country ||
+            cleanQuery;
+          const country = addr.country || 'International';
+          const adminRegion = addr.state || addr.region;
+          const district = addr.county || addr.state_district;
+
+          const duplicate = results.some(
+            (r) => Math.abs(r.latitude - lat) < 0.08 && Math.abs(r.longitude - lng) < 0.08
+          );
+          if (!duplicate) {
+            results.push({
+              id: `NOM-${item.place_id}`,
+              displayName: item.display_name,
+              name: shortName,
+              country,
+              countryCode: addr.country_code?.toUpperCase(),
+              adminRegion,
+              district,
+              latitude: lat,
+              longitude: lng,
+              source: 'Nominatim Global'
+            });
+          }
+        }
+      } catch (err: any) {
+        if (err?.name === 'AbortError') throw err;
+      }
+    }
+
+    // 4. Local curated atlas matches (kept as supplementary benchmark matches, never exclusive)
+    const atlasMatches = searchLocalAtlasIndex(cleanQuery);
+    for (const am of atlasMatches) {
+      const duplicate = results.some(
+        (r) => Math.abs(r.latitude - am.latitude) < 0.08 && Math.abs(r.longitude - am.longitude) < 0.08
+      );
+      if (!duplicate) {
+        results.push(am);
+      }
+    }
+
+    const finalResults = results.slice(0, 10);
+    if (finalResults.length > 0) {
+      await setCachedEntry(cacheKey, finalResults, GEOCODE_CACHE_TTL_MS);
+    }
+    return finalResults;
+  });
 }
 
-/**
- * Searches the preloaded 200 Indian sites by name, state, or district
- */
-export function searchLocalSitesIndex(query: string): GeocodeResult[] {
+export function searchLocalAtlasIndex(query: string): GeocodeResult[] {
   const lower = query.toLowerCase();
   const matches: GeocodeResult[] = [];
-
   for (const s of siteAssessmentsData) {
     if (
       s.name.toLowerCase().includes(lower) ||
@@ -146,66 +279,180 @@ export function searchLocalSitesIndex(query: string): GeocodeResult[] {
       s.state.toLowerCase().includes(lower)
     ) {
       matches.push({
-        displayName: `${s.name}, ${s.district}, ${s.state}`,
+        id: s.id,
+        displayName: `${s.name}, ${s.district}, ${s.state}, India`,
         name: s.name,
-        state: s.state,
+        country: s.country || 'India',
+        countryCode: 'IN',
+        adminRegion: s.state,
         district: s.district,
         latitude: s.latitude,
         longitude: s.longitude,
-        source: 'Local Index'
+        elevationM: s.elevationM,
+        source: 'Curated Atlas',
+        benchmarkSite: s
       });
-      if (matches.length >= 8) break;
+      if (matches.length >= 4) break;
     }
   }
-
   return matches;
 }
 
-/**
- * Reverse geocodes coordinates to a human-readable location name
- */
-export async function reverseGeocodeIndia(lat: number, lng: number): Promise<string> {
-  if (!isWithinIndiaBounds(lat, lng)) {
-    return 'Location outside India';
-  }
-
-  try {
-    const endpoint = `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json`;
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 4000);
-
-    const response = await fetch(endpoint, {
-      signal: controller.signal,
-      headers: {
-        'Accept': 'application/json',
-        'User-Agent': 'GeoRenewAI-Platform/1.0'
-      }
-    });
-    clearTimeout(timeout);
-
-    if (response.ok) {
-      const data = await response.json();
-      if (data.display_name) {
-        return data.display_name;
-      }
-    }
-  } catch {
-    // fallback
-  }
-
-  // Fallback to nearest site name
-  return `Point (${lat.toFixed(3)}°N, ${lng.toFixed(3)}°E)`;
+export interface ReverseGeocodeInfo {
+  name: string;
+  displayName: string;
+  country: string;
+  countryCode?: string;
+  adminRegion?: string;
+  district?: string;
 }
 
-function mergeResults(local: GeocodeResult[], online: GeocodeResult[]): GeocodeResult[] {
-  const combined = [...local];
-  for (const on of online) {
-    const exists = combined.some(
-      (c) => Math.abs(c.latitude - on.latitude) < 0.05 && Math.abs(c.longitude - on.longitude) < 0.05
-    );
-    if (!exists) {
-      combined.push(on);
+/**
+ * Reverse geocodes any global coordinate via Nominatim with caching & graceful ocean/remote fallback.
+ */
+export async function reverseGeocodeGlobal(
+  lat: number,
+  lng: number,
+  signal?: AbortSignal
+): Promise<ReverseGeocodeInfo> {
+  const normLng = normalizeLongitude(lng);
+  const fallbackName = `Point (${lat.toFixed(3)}°, ${normLng.toFixed(3)}°)`;
+  const fallback: ReverseGeocodeInfo = {
+    name: fallbackName,
+    displayName: fallbackName,
+    country: 'Unspecified / Offshore',
+    adminRegion: undefined,
+    district: undefined
+  };
+
+  if (!isValidCoordinate(lat, normLng)) return fallback;
+
+  const cacheKey = `revgeo_${lat.toFixed(3)}_${normLng.toFixed(3)}`;
+  const cached = await getCachedEntry<ReverseGeocodeInfo>(cacheKey);
+  if (cached) return cached.value;
+
+  try {
+    const now = Date.now();
+    const waitMs = NOMINATIM_MIN_INTERVAL_MS - (now - lastNominatimCall);
+    if (waitMs > 0) {
+      await new Promise((res) => setTimeout(res, waitMs));
     }
+    lastNominatimCall = Date.now();
+
+    const url = `https://nominatim.openstreetmap.org/reverse?lat=${lat.toFixed(
+      5
+    )}&lon=${normLng.toFixed(5)}&format=json&accept-language=en&zoom=10`;
+    const data = await fetchJsonWithRetry<{
+      display_name?: string;
+      name?: string;
+      error?: string;
+      address?: {
+        city?: string;
+        town?: string;
+        village?: string;
+        municipality?: string;
+        county?: string;
+        state_district?: string;
+        state?: string;
+        region?: string;
+        country?: string;
+        country_code?: string;
+      };
+    }>(url, {
+      timeoutMs: 4500,
+      retries: 1,
+      signal,
+      headers: { Accept: 'application/json' }
+    });
+
+    if (data && !data.error && data.address) {
+      const a = data.address;
+      const cityOrPlace =
+        data.name || a.city || a.town || a.village || a.municipality || a.county || a.state || fallbackName;
+      const country = a.country || 'Unspecified';
+      const adminRegion = a.state || a.region;
+      const district = a.county || a.state_district;
+
+      const info: ReverseGeocodeInfo = {
+        name: cityOrPlace,
+        displayName: data.display_name || [cityOrPlace, adminRegion, country].filter(Boolean).join(', '),
+        country,
+        countryCode: a.country_code?.toUpperCase(),
+        adminRegion,
+        district
+      };
+      await setCachedEntry(cacheKey, info, GEOCODE_CACHE_TTL_MS);
+      return info;
+    }
+  } catch (err: any) {
+    if (err?.name === 'AbortError') throw err;
   }
-  return combined.slice(0, 8);
+
+  return fallback;
+}
+
+export function geocodeResultToGlobalLocation(item: GeocodeResult): GlobalLocation {
+  return {
+    id: item.id || `GLOBAL-${item.latitude.toFixed(4)}-${item.longitude.toFixed(4)}`,
+    name: item.name,
+    displayName: item.displayName,
+    country: item.country,
+    countryCode: item.countryCode,
+    adminRegion: item.adminRegion,
+    district: item.district,
+    latitude: item.latitude,
+    longitude: item.longitude,
+    timezone: item.timezone,
+    source: item.source,
+    isBenchmark: Boolean(item.benchmarkSite),
+    benchmarkSite: item.benchmarkSite
+  };
+}
+
+/**
+ * Browser geolocation helper for "Use My Current Location".
+ */
+export function detectCurrentBrowserLocation(): Promise<GlobalLocation> {
+  return new Promise((resolve, reject) => {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      reject(new Error('Browser geolocation is not supported in this environment.'));
+      return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const lat = Number(pos.coords.latitude.toFixed(5));
+        const lng = normalizeLongitude(pos.coords.longitude);
+        try {
+          const rev = await reverseGeocodeGlobal(lat, lng);
+          resolve({
+            id: `MYLOC-${lat.toFixed(4)}-${lng.toFixed(4)}`,
+            name: rev.name,
+            displayName: rev.displayName,
+            country: rev.country,
+            countryCode: rev.countryCode,
+            adminRegion: rev.adminRegion,
+            district: rev.district,
+            latitude: lat,
+            longitude: lng,
+            source: 'Browser Geolocation'
+          });
+        } catch {
+          resolve({
+            id: `MYLOC-${lat.toFixed(4)}-${lng.toFixed(4)}`,
+            name: `My Location (${lat.toFixed(3)}°, ${lng.toFixed(3)}°)`,
+            displayName: `My Location (${lat.toFixed(3)}°, ${lng.toFixed(3)}°)`,
+            country: 'Detected Coordinates',
+            latitude: lat,
+            longitude: lng,
+            source: 'Browser Geolocation'
+          });
+        }
+      },
+      (err) => {
+        reject(new Error(err.message || 'Location permission denied or unavailable.'));
+      },
+      { enableHighAccuracy: false, timeout: 8000, maximumAge: 60000 }
+    );
+  });
 }

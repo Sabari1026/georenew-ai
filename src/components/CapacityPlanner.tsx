@@ -7,70 +7,44 @@ import {
   Layers,
   AlertTriangle,
   CheckCircle2,
-  Maximize2,
-  RotateCcw,
-  Info
+  RotateCcw
 } from 'lucide-react';
-import { UserPlanningConfig, CalculationResult, SiteAssessment } from '../types';
+import {
+  UserPlanningConfig,
+  GlobalSiteAnalysis,
+  GlobalLocation,
+  CurrencyCode
+} from '../types';
+import { buildDefaultPlanningConfig } from '../engines/globalAnalysisCoordinator';
+import { CURRENCY_METADATA } from '../utils/unitConversions';
 import './CapacityPlanner.css';
 
 interface CapacityPlannerProps {
-  site: SiteAssessment;
+  location: GlobalLocation;
   config: UserPlanningConfig;
-  calculation: CalculationResult;
+  analysis: GlobalSiteAnalysis;
   onChangeConfig: (newConfig: UserPlanningConfig) => void;
 }
 
+const CURRENCIES: CurrencyCode[] = ['USD', 'EUR', 'INR', 'GBP', 'AED', 'JPY', 'AUD'];
+
 export const CapacityPlanner: React.FC<CapacityPlannerProps> = ({
-  site,
+  location,
   config,
-  calculation,
+  analysis,
   onChangeConfig
 }) => {
   const [showAdvanced, setShowAdvanced] = useState(false);
+  const { solar, wind, profitability } = analysis;
 
-  const handleTechChange = (tech: 'solar-only' | 'wind-only' | 'solar-wind-combined') => {
+  const handleCurrencyChange = (nextCurrency: CurrencyCode) => {
+    const meta = CURRENCY_METADATA[nextCurrency];
     onChangeConfig({
       ...config,
-      technology: tech
-    });
-  };
-
-  const handleSolarPreset = (count: number) => {
-    onChangeConfig({
-      ...config,
-      solarPanelCount: count
-    });
-  };
-
-  const handleWindPreset = (count: number) => {
-    onChangeConfig({
-      ...config,
-      windTurbineCount: count
-    });
-  };
-
-  const resetToSiteDefaults = () => {
-    onChangeConfig({
-      technology:
-        site.primaryTechnology === 'Wind'
-          ? 'wind-only'
-          : site.primaryTechnology === 'Both'
-          ? 'solar-wind-combined'
-          : 'solar-only',
-      solarPanelCount: 25,
-      solarPanelWattageW: 550,
-      solarSpecificYieldKwhPerKwp: Math.round(site.solarGhiKwhM2Day * 365 * 0.78),
-      solarLandRequirementHaPerMw: 1.6,
-      windTurbineCount: 20,
-      windTurbineRatedKw: 2000,
-      windCapacityFactorPercent: Math.round(
-        Math.max(20, Math.min(42, ((site.windSpeed100mMps - 3.5) / 5.5) * 22 + 20))
-      ),
-      windLandRequirementHaPerTurbine: 3.5,
-      userAvailableLandHa: site.landAreaHectares,
-      electricityTariffInrPerKwh: site.assumedTariffInrPerKwh,
-      projectLifetimeYears: 25
+      currency: nextCurrency,
+      electricityTariffPerKwh: meta.illustrativeTariffPerKwh,
+      electricityTariffInrPerKwh: meta.illustrativeTariffPerKwh,
+      isTariffUserEdited: false
     });
   };
 
@@ -79,23 +53,23 @@ export const CapacityPlanner: React.FC<CapacityPlannerProps> = ({
       <div className="planner-header">
         <div className="title-group">
           <Sliders size={16} className="planner-icon" />
-          <h4>Interactive Capacity Planner</h4>
+          <h4>System &amp; Capacity Planner</h4>
         </div>
         <button
           className="reset-btn"
-          onClick={resetToSiteDefaults}
-          title="Reset to benchmark defaults"
+          onClick={() => onChangeConfig(buildDefaultPlanningConfig(location))}
+          title="Reset to regional defaults"
         >
           <RotateCcw size={13} />
           <span>Reset</span>
         </button>
       </div>
 
-      {/* Technology Selector */}
+      {/* Technology Mode Selector */}
       <div className="tech-selector-buttons">
         <button
           className={`tech-btn ${config.technology === 'solar-only' ? 'active' : ''}`}
-          onClick={() => handleTechChange('solar-only')}
+          onClick={() => onChangeConfig({ ...config, technology: 'solar-only' })}
         >
           <Sun size={14} />
           <span>Solar Only</span>
@@ -103,7 +77,7 @@ export const CapacityPlanner: React.FC<CapacityPlannerProps> = ({
 
         <button
           className={`tech-btn ${config.technology === 'wind-only' ? 'active' : ''}`}
-          onClick={() => handleTechChange('wind-only')}
+          onClick={() => onChangeConfig({ ...config, technology: 'wind-only' })}
         >
           <Wind size={14} />
           <span>Wind Only</span>
@@ -111,30 +85,30 @@ export const CapacityPlanner: React.FC<CapacityPlannerProps> = ({
 
         <button
           className={`tech-btn ${config.technology === 'solar-wind-combined' ? 'active' : ''}`}
-          onClick={() => handleTechChange('solar-wind-combined')}
+          onClick={() => onChangeConfig({ ...config, technology: 'solar-wind-combined' })}
         >
           <Layers size={14} />
-          <span>Solar + Wind</span>
+          <span>Hybrid</span>
         </button>
       </div>
 
-      {/* Solar Configuration Section */}
+      {/* Solar PV Parameters */}
       {(config.technology === 'solar-only' || config.technology === 'solar-wind-combined') && (
         <div className="config-sub-section">
           <div className="section-label-row">
-            <span className="sub-title">Solar PV Capacity Scenarios</span>
-            <span className="cap-tag">{calculation.installedSolarCapacityKw} kWp</span>
+            <span className="sub-title">Solar PV Array Parameters</span>
+            <span className="cap-tag">{solar.installedCapacityKwp} kWp</span>
           </div>
 
           <div className="preset-pill-row">
             <span className="preset-label">Presets:</span>
-            {[20, 25, 30].map((num) => (
+            {[500, 1000, 5000].map((num) => (
               <button
                 key={num}
                 className={`preset-btn ${config.solarPanelCount === num ? 'active' : ''}`}
-                onClick={() => handleSolarPreset(num)}
+                onClick={() => onChangeConfig({ ...config, solarPanelCount: num })}
               >
-                {num} Panels
+                {num.toLocaleString()} Panels
               </button>
             ))}
           </div>
@@ -150,7 +124,7 @@ export const CapacityPlanner: React.FC<CapacityPlannerProps> = ({
                 onChange={(e) =>
                   onChangeConfig({
                     ...config,
-                    solarPanelCount: Math.max(1, parseInt(e.target.value) || 1)
+                    solarPanelCount: Math.max(1, parseInt(e.target.value, 10) || 1)
                   })
                 }
               />
@@ -167,30 +141,91 @@ export const CapacityPlanner: React.FC<CapacityPlannerProps> = ({
                 onChange={(e) =>
                   onChangeConfig({
                     ...config,
-                    solarPanelWattageW: Math.max(100, parseInt(e.target.value) || 550)
+                    solarPanelWattageW: Math.max(100, parseInt(e.target.value, 10) || 550)
                   })
                 }
               />
+            </div>
+
+            <div className="input-field">
+              <label>Tilt (°) / Azimuth (°)</label>
+              <div style={{ display: 'flex', gap: 6 }}>
+                <input
+                  type="number"
+                  min="0"
+                  max="80"
+                  value={config.solarTiltDeg}
+                  onChange={(e) =>
+                    onChangeConfig({
+                      ...config,
+                      solarTiltDeg: Math.max(0, Math.min(80, parseInt(e.target.value, 10) || 0))
+                    })
+                  }
+                />
+                <input
+                  type="number"
+                  min="0"
+                  max="360"
+                  value={config.solarAzimuthDeg}
+                  onChange={(e) =>
+                    onChangeConfig({
+                      ...config,
+                      solarAzimuthDeg: Math.max(0, Math.min(360, parseInt(e.target.value, 10) || 0))
+                    })
+                  }
+                />
+              </div>
+            </div>
+
+            <div className="input-field">
+              <label>PR (0.5–0.92) / Losses %</label>
+              <div style={{ display: 'flex', gap: 6 }}>
+                <input
+                  type="number"
+                  min="0.5"
+                  max="0.92"
+                  step="0.01"
+                  value={config.solarPerformanceRatio}
+                  onChange={(e) =>
+                    onChangeConfig({
+                      ...config,
+                      solarPerformanceRatio: Math.max(0.5, Math.min(0.92, parseFloat(e.target.value) || 0.79))
+                    })
+                  }
+                />
+                <input
+                  type="number"
+                  min="5"
+                  max="35"
+                  value={config.solarSystemLossesPercent}
+                  onChange={(e) =>
+                    onChangeConfig({
+                      ...config,
+                      solarSystemLossesPercent: Math.max(5, Math.min(35, parseInt(e.target.value, 10) || 14))
+                    })
+                  }
+                />
+              </div>
             </div>
           </div>
         </div>
       )}
 
-      {/* Wind Configuration Section */}
+      {/* Wind Turbine Parameters */}
       {(config.technology === 'wind-only' || config.technology === 'solar-wind-combined') && (
         <div className="config-sub-section">
           <div className="section-label-row">
-            <span className="sub-title">Wind Turbine Scenarios</span>
-            <span className="cap-tag">{calculation.installedWindCapacityKw} kW</span>
+            <span className="sub-title">Wind Turbine Parameters</span>
+            <span className="cap-tag">{wind.installedCapacityKw.toLocaleString()} kW</span>
           </div>
 
           <div className="preset-pill-row">
             <span className="preset-label">Presets:</span>
-            {[20, 25, 30].map((num) => (
+            {[5, 10, 20].map((num) => (
               <button
                 key={num}
                 className={`preset-btn ${config.windTurbineCount === num ? 'active' : ''}`}
-                onClick={() => handleWindPreset(num)}
+                onClick={() => onChangeConfig({ ...config, windTurbineCount: num })}
               >
                 {num} Turbines
               </button>
@@ -208,7 +243,7 @@ export const CapacityPlanner: React.FC<CapacityPlannerProps> = ({
                 onChange={(e) =>
                   onChangeConfig({
                     ...config,
-                    windTurbineCount: Math.max(1, parseInt(e.target.value) || 1)
+                    windTurbineCount: Math.max(1, parseInt(e.target.value, 10) || 1)
                   })
                 }
               />
@@ -219,92 +254,144 @@ export const CapacityPlanner: React.FC<CapacityPlannerProps> = ({
               <input
                 type="number"
                 min="500"
-                max="6000"
+                max="15000"
                 step="250"
                 value={config.windTurbineRatedKw}
                 onChange={(e) =>
                   onChangeConfig({
                     ...config,
-                    windTurbineRatedKw: Math.max(500, parseInt(e.target.value) || 2000)
+                    windTurbineRatedKw: Math.max(500, parseInt(e.target.value, 10) || 3000)
                   })
                 }
               />
+            </div>
+
+            <div className="input-field">
+              <label>Hub Height (m)</label>
+              <input
+                type="number"
+                min="40"
+                max="180"
+                step="10"
+                value={config.windHubHeightM}
+                onChange={(e) =>
+                  onChangeConfig({
+                    ...config,
+                    windHubHeightM: Math.max(40, Math.min(180, parseInt(e.target.value, 10) || 100))
+                  })
+                }
+              />
+            </div>
+
+            <div className="input-field">
+              <label>Cut-In / Rated (m/s)</label>
+              <div style={{ display: 'flex', gap: 6 }}>
+                <input
+                  type="number"
+                  min="2"
+                  max="6"
+                  step="0.5"
+                  value={config.windCutInSpeedMps}
+                  onChange={(e) =>
+                    onChangeConfig({
+                      ...config,
+                      windCutInSpeedMps: parseFloat(e.target.value) || 3.0
+                    })
+                  }
+                />
+                <input
+                  type="number"
+                  min="8"
+                  max="16"
+                  step="0.5"
+                  value={config.windRatedSpeedMps}
+                  onChange={(e) =>
+                    onChangeConfig({
+                      ...config,
+                      windRatedSpeedMps: parseFloat(e.target.value) || 12.0
+                    })
+                  }
+                />
+              </div>
             </div>
           </div>
         </div>
       )}
 
-      {/* Land Footprint Verification Card */}
-      <div className={`land-verification-box ${calculation.fitsLand ? 'fits' : 'exceeds'}`}>
+      {/* Land Footprint Check */}
+      <div className={`land-verification-box ${profitability.fitsLand ? 'fits' : 'exceeds'}`}>
         <div className="verif-header">
-          {calculation.fitsLand ? (
+          {profitability.fitsLand ? (
             <CheckCircle2 size={15} className="verif-icon check" />
           ) : (
             <AlertTriangle size={15} className="verif-icon alert" />
           )}
           <strong>
-            {calculation.fitsLand ? 'Configuration Fits Site Area' : 'Land Shortage Detected!'}
+            {profitability.fitsLand ? 'Configuration Fits Plot Area' : 'Land Area Exceeded'}
           </strong>
         </div>
 
         <div className="verif-numbers-row">
           <div>
-            <span>Required Land:</span>
-            <strong>{calculation.requiredLandHa} ha</strong>
+            <span>Required:</span>
+            <strong>{profitability.requiredLandHa} ha</strong>
           </div>
           <div>
-            <span>Available Plot:</span>
-            <strong>{calculation.availableLandHa} ha</strong>
+            <span>Available:</span>
+            <strong>{profitability.availableLandHa} ha</strong>
           </div>
           <div>
-            <span>{calculation.fitsLand ? 'Surplus:' : 'Shortage:'}</span>
-            <strong className={calculation.fitsLand ? 'text-green' : 'text-red'}>
-              {Math.abs(calculation.landSurplusOrShortageHa)} ha
+            <span>{profitability.fitsLand ? 'Surplus:' : 'Shortage:'}</span>
+            <strong className={profitability.fitsLand ? 'text-green' : 'text-red'}>
+              {Math.abs(profitability.landSurplusOrShortageHa)} ha
             </strong>
           </div>
         </div>
-
-        {!calculation.fitsLand && (
-          <div className="shortage-guidance">
-            <span>
-              Exceeds plot boundaries! Maximum recommended scenario for this plot is{' '}
-              <strong>
-                {config.technology.includes('wind')
-                  ? `${calculation.maxFeasibleWindTurbines} turbines`
-                  : `${calculation.maxFeasibleSolarPanels.toLocaleString()} panels`}
-              </strong>
-              .
-            </span>
-          </div>
-        )}
       </div>
 
-      {/* Advanced Settings Toggle */}
+      {/* Currency & Economic Controls */}
       <div className="advanced-toggle-row">
-        <button
-          className="advanced-btn"
-          onClick={() => setShowAdvanced(!showAdvanced)}
-        >
-          <span>{showAdvanced ? 'Hide Advanced Assumptions' : 'Adjust Economic & Yield Assumptions'}</span>
+        <button className="advanced-btn" onClick={() => setShowAdvanced(!showAdvanced)}>
+          <span>
+            {showAdvanced
+              ? 'Hide Financial & Land Parameters'
+              : `Configure Currency (${config.currency}), Tariff & Financing`}
+          </span>
         </button>
       </div>
 
       {showAdvanced && (
         <div className="advanced-settings-box">
           <div className="input-field">
-            <label>Realized Tariff (₹/kWh)</label>
+            <label>Currency</label>
+            <select
+              value={config.currency}
+              onChange={(e) => handleCurrencyChange(e.target.value as CurrencyCode)}
+            >
+              {CURRENCIES.map((c) => (
+                <option key={c} value={c}>
+                  {c} ({CURRENCY_METADATA[c].symbol}) — {CURRENCY_METADATA[c].name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="input-field">
+            <label>Electricity Price ({config.currency}/kWh)</label>
             <input
               type="number"
-              step="0.05"
-              min="1.5"
-              max="10.0"
-              value={config.electricityTariffInrPerKwh}
-              onChange={(e) =>
+              step="0.01"
+              min="0.01"
+              value={config.electricityTariffPerKwh}
+              onChange={(e) => {
+                const v = parseFloat(e.target.value) || 0.05;
                 onChangeConfig({
                   ...config,
-                  electricityTariffInrPerKwh: parseFloat(e.target.value) || 3.35
-                })
-              }
+                  electricityTariffPerKwh: v,
+                  electricityTariffInrPerKwh: v,
+                  isTariffUserEdited: true
+                });
+              }}
             />
           </div>
 
@@ -324,36 +411,68 @@ export const CapacityPlanner: React.FC<CapacityPlannerProps> = ({
           </div>
 
           <div className="input-field">
-            <label>Solar Specific Yield (kWh/kWp/yr)</label>
+            <label>Project Lifetime (Years)</label>
             <input
               type="number"
-              min="800"
-              max="2500"
-              step="25"
-              value={config.solarSpecificYieldKwhPerKwp}
+              min="10"
+              max="35"
+              value={config.projectLifetimeYears}
               onChange={(e) =>
                 onChangeConfig({
                   ...config,
-                  solarSpecificYieldKwhPerKwp: parseInt(e.target.value) || 1550
+                  projectLifetimeYears: Math.max(10, Math.min(35, parseInt(e.target.value, 10) || 25))
                 })
               }
             />
           </div>
 
           <div className="input-field">
-            <label>Wind Capacity Factor (%)</label>
+            <label>Annual O&amp;M (% of CAPEX)</label>
             <input
               type="number"
-              min="10"
-              max="55"
-              value={config.windCapacityFactorPercent}
+              min="0.5"
+              max="5"
+              step="0.1"
+              value={config.annualOmPercent}
               onChange={(e) =>
                 onChangeConfig({
                   ...config,
-                  windCapacityFactorPercent: parseInt(e.target.value) || 28
+                  annualOmPercent: Math.max(0.5, parseFloat(e.target.value) || 1.5)
                 })
               }
             />
+          </div>
+
+          <div className="input-field">
+            <label>Debt Share (%) / Interest (%)</label>
+            <div style={{ display: 'flex', gap: 6 }}>
+              <input
+                type="number"
+                min="0"
+                max="85"
+                step="5"
+                value={config.debtSharePercent}
+                onChange={(e) =>
+                  onChangeConfig({
+                    ...config,
+                    debtSharePercent: Math.max(0, Math.min(85, parseInt(e.target.value, 10) || 0))
+                  })
+                }
+              />
+              <input
+                type="number"
+                min="1"
+                max="20"
+                step="0.5"
+                value={config.interestRatePercent}
+                onChange={(e) =>
+                  onChangeConfig({
+                    ...config,
+                    interestRatePercent: Math.max(1, parseFloat(e.target.value) || 7.5)
+                  })
+                }
+              />
+            </div>
           </div>
         </div>
       )}

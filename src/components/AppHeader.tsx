@@ -1,25 +1,27 @@
 // src/components/AppHeader.tsx
 import React, { useState } from 'react';
-import { Sun, Wind, MapPin, Bookmark, Moon, SunMedium, Layers, BarChart2, Info, Compass } from 'lucide-react';
+import { Sun, Wind, Bookmark, Moon, SunMedium, Layers, BarChart2, Info, Compass, FileBarChart } from 'lucide-react';
 import { SearchBar } from './SearchBar';
-import { SiteAssessment, DataFreshnessStatus } from '../types';
+import { GlobalLocation, DataStatus } from '../types';
 import './AppHeader.css';
 
+export type AppTab = 'map' | 'report' | 'explorer' | 'compare' | 'about';
+
 interface AppHeaderProps {
-  currentSite: SiteAssessment;
-  onSelectSite: (site: SiteAssessment) => void;
-  weatherStatus: DataFreshnessStatus;
+  currentLocation: GlobalLocation;
+  onSelectLocation: (location: GlobalLocation) => void;
+  dataStatus: DataStatus;
   savedSitesCount: number;
-  activeTab: 'map' | 'explorer' | 'compare' | 'about';
-  setActiveTab: (tab: 'map' | 'explorer' | 'compare' | 'about') => void;
+  activeTab: AppTab;
+  setActiveTab: (tab: AppTab) => void;
   onOpenSavedDrawer: () => void;
   onOpenPrintReport: () => void;
 }
 
 export const AppHeader: React.FC<AppHeaderProps> = ({
-  currentSite,
-  onSelectSite,
-  weatherStatus,
+  currentLocation,
+  onSelectLocation,
+  dataStatus,
   savedSitesCount,
   activeTab,
   setActiveTab,
@@ -47,39 +49,48 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
             <div className="brand-title">
               <span>GeoRenew</span> <span className="brand-ai">AI</span>
             </div>
-            <div className="brand-subtitle">India Renewable Energy Intelligence</div>
+            <div className="brand-subtitle">Global Renewable Energy Intelligence</div>
           </div>
         </div>
       </div>
 
       <div className="header-search-section">
-        <SearchBar onSelectSite={onSelectSite} currentSite={currentSite} />
+        <SearchBar onSelectLocation={onSelectLocation} currentLocation={currentLocation} />
       </div>
 
       <nav className="header-nav-tabs">
         <button
           className={`nav-tab-btn ${activeTab === 'map' ? 'active' : ''}`}
           onClick={() => setActiveTab('map')}
-          title="Interactive Map Studio"
+          title="Global Interactive Map Studio"
         >
           <Compass size={16} />
           <span>Map Studio</span>
         </button>
 
         <button
+          className={`nav-tab-btn ${activeTab === 'report' ? 'active' : ''}`}
+          onClick={() => setActiveTab('report')}
+          title="12-Section Global Analysis & Charts"
+        >
+          <FileBarChart size={16} />
+          <span>Analytics</span>
+        </button>
+
+        <button
           className={`nav-tab-btn ${activeTab === 'explorer' ? 'active' : ''}`}
           onClick={() => setActiveTab('explorer')}
-          title="200 Sites Explorer"
+          title="Curated Benchmark Atlas & Global Quick Picks"
         >
           <Layers size={16} />
-          <span>Site Explorer</span>
+          <span>Atlas</span>
           <span className="tab-pill">200</span>
         </button>
 
         <button
           className={`nav-tab-btn ${activeTab === 'compare' ? 'active' : ''}`}
           onClick={() => setActiveTab('compare')}
-          title="Compare Multiple Sites"
+          title="Compare Global Locations"
         >
           <BarChart2 size={16} />
           <span>Compare</span>
@@ -88,7 +99,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
         <button
           className={`nav-tab-btn ${activeTab === 'about' ? 'active' : ''}`}
           onClick={() => setActiveTab('about')}
-          title="Methodology & Disclaimers"
+          title="Methodology, Sources & Disclaimers"
         >
           <Info size={16} />
           <span>About</span>
@@ -96,32 +107,36 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
       </nav>
 
       <div className="header-actions-section">
-        {/* Weather data status indicator */}
-        <div className="status-indicator-pill" title={`Data Feed Status: ${weatherStatus}`}>
-          <span className={`pulse-dot pulse-${weatherStatus.toLowerCase()}`}></span>
-          <span className="status-label">{weatherStatus === 'Live' ? 'Live API' : weatherStatus}</span>
+        <div className="status-indicator-pill" title={`Primary Telemetry Feed: ${dataStatus}`}>
+          <span
+            className={`pulse-dot ${
+              dataStatus === 'LIVE DATA'
+                ? 'pulse-live'
+                : dataStatus === 'UNAVAILABLE'
+                ? 'pulse-unavailable'
+                : 'pulse-cached'
+            }`}
+          />
+          <span className="status-label">{dataStatus}</span>
         </div>
 
-        {/* Print Feasibility Report */}
         <button
           className="header-action-btn"
           onClick={onOpenPrintReport}
-          title="Export / Print Site Feasibility Dossier"
+          title="Export / Print Feasibility Dossier"
         >
           Dossier
         </button>
 
-        {/* Saved sites bookmark */}
         <button
           className="header-action-btn saved-btn"
           onClick={onOpenSavedDrawer}
-          title="View Saved Sites"
+          title="View Saved Global Locations"
         >
           <Bookmark size={17} />
           {savedSitesCount > 0 && <span className="counter-badge">{savedSitesCount}</span>}
         </button>
 
-        {/* Theme toggle */}
         <button
           className="header-action-btn"
           onClick={toggleTheme}
@@ -130,11 +145,10 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
           {theme === 'light' ? <Moon size={17} /> : <SunMedium size={17} />}
         </button>
 
-        {/* User profile demo */}
         <button
           className="header-profile-btn"
           onClick={() => setShowProfileModal(!showProfileModal)}
-          title="Developer / Analyst Profile"
+          title="Platform Mode & Workspace Info"
         >
           <span className="avatar-initials">GA</span>
         </button>
@@ -142,21 +156,21 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
         {showProfileModal && (
           <div className="profile-popover">
             <div className="popover-header">
-              <strong>Energy Analyst Mode</strong>
-              <span className="badge badge-live">Verified</span>
+              <strong>Global Intelligence Mode</strong>
+              <span className="badge badge-live">Frontend Only</span>
             </div>
             <p className="popover-meta">
-              Workspace: <em>India National Grid Corridor</em>
+              Workspace: <em>Worldwide Coordinate Screening</em>
             </p>
             <div className="popover-stats">
               <div>
-                <span>Preloaded Sites:</span> <strong>200</strong>
+                <span>Active Location:</span> <strong>{currentLocation.name}</strong>
               </div>
               <div>
-                <span>Saved Sites:</span> <strong>{savedSitesCount}</strong>
+                <span>Country:</span> <strong>{currentLocation.country}</strong>
               </div>
               <div>
-                <span>Current Focus:</span> <strong>{currentSite.name}</strong>
+                <span>Saved Bookmarks:</span> <strong>{savedSitesCount}</strong>
               </div>
             </div>
             <div className="popover-footer">

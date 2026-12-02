@@ -1,14 +1,6 @@
 // src/components/ProfitabilityPanel.tsx
 import React from 'react';
-import {
-  IndianRupee,
-  TrendingUp,
-  Percent,
-  Clock,
-  AlertCircle,
-  BarChart2,
-  HelpCircle
-} from 'lucide-react';
+import { IndianRupee, DollarSign, Info } from 'lucide-react';
 import {
   AreaChart,
   Area,
@@ -18,123 +10,123 @@ import {
   ResponsiveContainer,
   ReferenceLine
 } from 'recharts';
-import { CalculationResult, UserPlanningConfig } from '../types';
+import { ProfitabilityResult, UserPlanningConfig } from '../types';
+import { formatCurrency } from '../utils/unitConversions';
+import { DataStatusBadge } from './DataStatusBadge';
 import './ProfitabilityPanel.css';
 
 interface ProfitabilityPanelProps {
-  calculation: CalculationResult;
+  profitability: ProfitabilityResult;
   config: UserPlanningConfig;
 }
 
 export const ProfitabilityPanel: React.FC<ProfitabilityPanelProps> = ({
-  calculation,
+  profitability,
   config
 }) => {
-  // Generate 10-year cumulative cash-flow projection dataset
-  const cashFlowProjection = Array.from({ length: 11 }, (_, year) => {
-    if (year === 0) {
-      return {
-        year: 'Yr 0',
-        cumulativeNetInrCr: Number((-calculation.estimatedCapexInr / 10000000).toFixed(2))
-      };
-    }
-    const cumulativeReturn =
-      calculation.estimatedAnnualCashFlowInr * year - calculation.estimatedCapexInr;
-    return {
-      year: `Yr ${year}`,
-      cumulativeNetInrCr: Number((cumulativeReturn / 10000000).toFixed(2))
-    };
-  });
-
-  const formatInrCr = (amountInr: number) => {
-    const cr = amountInr / 10000000;
-    if (cr >= 1) {
-      return `₹${cr.toFixed(2)} Cr`;
-    }
-    const lakhs = amountInr / 100000;
-    return `₹${lakhs.toFixed(1)} Lakh`;
-  };
+  const { currency } = profitability;
 
   return (
     <div className="profitability-panel-card ui-card">
       <div className="card-header-row">
         <div className="header-title-group">
-          <IndianRupee size={16} className="section-icon" />
-          <h4>Profitability & Financial Economics</h4>
+          {currency === 'INR' ? (
+            <IndianRupee size={16} className="section-icon" />
+          ) : (
+            <DollarSign size={16} className="section-icon" />
+          )}
+          <h4>Global Profitability ({currency})</h4>
         </div>
-        <span className="tariff-tag">Tariff: ₹{config.electricityTariffInrPerKwh.toFixed(2)}/kWh</span>
+        <DataStatusBadge provenance={profitability.provenance} compact />
+      </div>
+
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+        <span className="tariff-tag">
+          Tariff: {config.electricityTariffPerKwh} {currency}/kWh{' '}
+          {config.isTariffUserEdited ? '(User Input)' : '(Illustrative)'}
+        </span>
+        {profitability.lcoePerKwh !== null && (
+          <span className="tariff-tag">
+            LCOE: {profitability.lcoePerKwh} {currency}/kWh
+          </span>
+        )}
       </div>
 
       {/* Primary KPI Metrics Grid */}
       <div className="financial-kpi-grid">
         <div className="kpi-box capex-box">
-          <span className="kpi-lbl">Estimated Capex</span>
-          <strong className="kpi-val">{formatInrCr(calculation.estimatedCapexInr)}</strong>
-          <span className="kpi-sub">Total Capital Outlay</span>
+          <span className="kpi-lbl">Estimated CAPEX</span>
+          <strong className="kpi-val">{formatCurrency(profitability.totalCapex, currency)}</strong>
+          <span className="kpi-sub">Illustrative outlay</span>
         </div>
 
         <div className="kpi-box cashflow-box">
-          <span className="kpi-lbl">Annual Cash Flow</span>
-          <strong className="kpi-val">{formatInrCr(calculation.estimatedAnnualCashFlowInr)}</strong>
-          <span className="kpi-sub">Gross Rev − O&M</span>
+          <span className="kpi-lbl">Net Annual Cash Flow</span>
+          <strong className="kpi-val">{formatCurrency(profitability.netAnnualCashFlow, currency)}</strong>
+          <span className="kpi-sub">Rev − OPEX{profitability.annualDebtService > 0 ? ' − Debt' : ''}</span>
         </div>
 
         <div className="kpi-box payback-box">
           <span className="kpi-lbl">Simple Payback</span>
           <strong className="kpi-val">
-            {calculation.simplePaybackYears !== null
-              ? `${calculation.simplePaybackYears} yrs`
+            {profitability.simplePaybackYears !== null
+              ? `${profitability.simplePaybackYears} yrs`
               : 'N/A'}
           </strong>
           <span className="kpi-sub">
-            {calculation.simplePaybackYears !== null ? 'Capex recovery' : 'Negative flow'}
+            {profitability.simplePaybackYears !== null ? 'Unlevered recovery' : 'Negative flow'}
           </span>
         </div>
 
         <div className="kpi-box roi-box">
-          <span className="kpi-lbl">25-Yr Project ROI</span>
+          <span className="kpi-lbl">{config.projectLifetimeYears}-Yr ROI</span>
           <strong className="kpi-val">
-            {calculation.roi25YearPercent > 0 ? `+${calculation.roi25YearPercent}%` : '0%'}
+            {profitability.estimatedRoiPercent > 0
+              ? `+${profitability.estimatedRoiPercent}%`
+              : `${profitability.estimatedRoiPercent}%`}
           </strong>
-          <span className="kpi-sub">Lifetime Net Gain</span>
+          <span className="kpi-sub">Lifetime return</span>
         </div>
       </div>
 
       {/* Financial Breakdown Table */}
       <div className="breakdown-table">
         <div className="table-row">
-          <span className="row-label">Installed Renewable Capacity</span>
+          <span className="row-label">Annual Gross Revenue</span>
           <strong className="row-value">
-            {calculation.totalInstalledCapacityKw >= 1000
-              ? `${(calculation.totalInstalledCapacityKw / 1000).toFixed(2)} MW`
-              : `${calculation.totalInstalledCapacityKw} kW`}
+            {formatCurrency(profitability.annualGrossRevenue, currency)}
           </strong>
         </div>
 
         <div className="table-row">
-          <span className="row-label">Annual Gross Electricity Value</span>
+          <span className="row-label">Annual OPEX ({config.annualOmPercent}%)</span>
           <strong className="row-value">
-            {formatInrCr(calculation.estimatedAnnualGrossRevenueInr)}
+            {formatCurrency(profitability.annualOpex, currency)}
           </strong>
         </div>
 
-        <div className="table-row">
-          <span className="row-label">Annual Operations & Maintenance (1.5%)</span>
-          <strong className="row-value">
-            {formatInrCr(calculation.estimatedAnnualOmInr)}
-          </strong>
-        </div>
+        {profitability.annualDebtService > 0 && (
+          <div className="table-row">
+            <span className="row-label">Annual Debt Service ({config.debtSharePercent}%)</span>
+            <strong className="row-value">
+              {formatCurrency(profitability.annualDebtService, currency)}
+            </strong>
+          </div>
+        )}
       </div>
 
-      {/* 10-Year Cumulative Cash Flow Curve */}
+      {/* Cumulative Cash Flow Curve */}
       <div className="chart-container-section">
         <div className="chart-header">
-          <span className="chart-title">10-Year Cumulative Cash-Flow Projection</span>
-          <span className="chart-unit">(₹ Crores)</span>
+          <span className="chart-title">Cumulative Cash-Flow Projection</span>
+          <span className="chart-unit">({currency})</span>
         </div>
         <div className="chart-render-area">
           <ResponsiveContainer width="100%" height={140}>
-            <AreaChart data={cashFlowProjection} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}>
+            <AreaChart
+              data={profitability.cumulativeCashFlowSeries}
+              margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
+            >
               <defs>
                 <linearGradient id="cfGradient" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="5%" stopColor="#10b981" stopOpacity={0.4} />
@@ -144,34 +136,31 @@ export const ProfitabilityPanel: React.FC<ProfitabilityPanelProps> = ({
               <XAxis dataKey="year" tick={{ fontSize: 9 }} stroke="var(--text-subtle)" />
               <YAxis tick={{ fontSize: 9 }} stroke="var(--text-subtle)" />
               <Tooltip
-                formatter={(val: any) => [`₹${val} Cr`, 'Net Cumulative']}
+                formatter={(val: number) => [formatCurrency(val, currency, true), 'Cumulative Net']}
                 contentStyle={{
                   backgroundColor: 'var(--bg-surface)',
                   borderColor: 'var(--border-medium)',
-                  fontSize: '11px',
-                  borderRadius: '6px'
+                  fontSize: '11px'
                 }}
               />
-              <ReferenceLine y={0} stroke="#ef4444" strokeDasharray="3 3" />
+              <ReferenceLine y={0} stroke="var(--text-subtle)" strokeDasharray="3 3" />
               <Area
                 type="monotone"
-                dataKey="cumulativeNetInrCr"
+                dataKey="cumulativeNet"
                 stroke="#059669"
-                strokeWidth={2}
-                fillOpacity={1}
                 fill="url(#cfGradient)"
+                strokeWidth={2}
               />
             </AreaChart>
           </ResponsiveContainer>
         </div>
       </div>
 
-      {/* Financial Assumptions & Bankability Disclaimer */}
-      <div className="financial-disclaimer-notice">
-        <AlertCircle size={12} className="notice-icon" />
-        <p>
-          <strong>Illustrative Decision-Support Model:</strong> Gross electricity value assumes 100% of generated power is dispatched or credited under a bilateral PPA / Net-metering scheme. Actual returns depend on grid availability, DISCOM banking charges, wheeling losses, and debt terms.
-        </p>
+      <div className="unit-clarity-notice" style={{ marginTop: 8 }}>
+        <Info size={12} className="info-icon" />
+        <span>
+          Modelled screening estimate — not a binding EPC quote or bankable PPA offer. Adjust tariff &amp; financing above.
+        </span>
       </div>
     </div>
   );

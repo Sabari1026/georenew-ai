@@ -1,42 +1,55 @@
 // src/components/SearchBar.tsx
 import React, { useState, useEffect, useRef } from 'react';
-import { Search, X, MapPin, Navigation, History, Loader2, AlertCircle } from 'lucide-react';
 import {
-  searchLocationsInIndia,
+  Search,
+  X,
+  MapPin,
+  Navigation,
+  History,
+  Loader2,
+  AlertCircle,
+  LocateFixed,
+  Globe
+} from 'lucide-react';
+import {
+  searchLocationsGlobal,
   GeocodeResult,
-  parseCoordinates
+  parseCoordinates,
+  geocodeResultToGlobalLocation,
+  detectCurrentBrowserLocation,
+  reverseGeocodeGlobal
 } from '../services/geocodingService';
 import {
-  findMatchingPreloadedSite,
   getRecentSearches,
   addRecentSearch
 } from '../services/siteAssessmentService';
-import { generateIndicativeAssessmentForCoordinate, isWithinIndiaBounds } from '../data/assessmentEngine';
-import { SiteAssessment } from '../types';
+import { GlobalLocation } from '../types';
+import { formatCoordinateDisplay } from '../utils/dataValidation';
 import './SearchBar.css';
 
 interface SearchBarProps {
-  onSelectSite: (site: SiteAssessment) => void;
-  currentSite: SiteAssessment;
+  onSelectLocation: (location: GlobalLocation) => void;
+  currentLocation: GlobalLocation;
 }
 
-export const SearchBar: React.FC<SearchBarProps> = ({ onSelectSite, currentSite }) => {
+export const SearchBar: React.FC<SearchBarProps> = ({ onSelectLocation, currentLocation }) => {
   const [query, setQuery] = useState('');
   const [isOpen, setIsOpen] = useState(false);
   const [results, setResults] = useState<GeocodeResult[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [isDetectingGeo, setIsDetectingGeo] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [activeIndex, setActiveIndex] = useState(-1);
   const [recentList, setRecentList] = useState<string[]>([]);
 
   const containerRef = useRef<HTMLDivElement>(null);
-  const debounceTimerRef = useRef<any>(null);
+  const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     setRecentList(getRecentSearches());
   }, []);
 
-  // Close dropdown on click outside
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
@@ -44,8 +57,38 @@ export const SearchBar: React.FC<SearchBarProps> = ({ onSelectSite, currentSite 
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      abortControllerRef.current?.abort();
+      if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
+    };
   }, []);
+
+  const executeSearch = async (searchText: string) => {
+    abortControllerRef.current?.abort();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
+    setIsLoading(true);
+    setErrorMsg(null);
+
+    try {
+      const matches = await searchLocationsGlobal(searchText, controller.signal);
+      if (controller.signal.aborted) return;
+      setResults(matches);
+      if (matches.length === 0) {
+        setErrorMsg(`No global locations matching "${searchText}". Try a city, country, or lat, lon.`);
+      }
+    } catch (err: any) {
+      if (err?.name === 'AbortError') return;
+      setErrorMsg(err?.message || 'Geocoding search failed. Please check your query or try coordinates.');
+      setResults([]);
+    } finally {
+      if (!controller.signal.aborted) {
+        setIsLoading(false);
+      }
+    }
+  };
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const val = e.target.value;
@@ -53,57 +96,33 @@ export const SearchBar: React.FC<SearchBarProps> = ({ onSelectSite, currentSite 
     setErrorMsg(null);
     setActiveIndex(-1);
 
-    if (val.trim().length < 2) {
-      setResults([]);
-      setIsOpen(true);
-      return;
-    }
-
     if (debounceTimerRef.current) {
       clearTimeout(debounceTimerRef.current);
+    }
+
+    if (val.trim().length < 2) {
+      abortControllerRef.current?.abort();
+      setResults([]);
+      setIsLoading(false);
+      setIsOpen(true);
+      return;
     }
 
     setIsLoading(true);
     setIsOpen(true);
 
-    debounceTimerRef.current = setTimeout(async () => {
-      try {
-        const matches = await searchLocationsInIndia(val);
-        setResults(matches);
-        if (matches.length === 0) {
-          setErrorMsg(`No locations matching "${val}" found within India bounds.`);
-        }
-      } catch (err: any) {
-        setErrorMsg(err.message || 'Geocoding request failed. Please check your query.');
-        setResults([]);
-      } finally {
-        setIsLoading(false);
-      }
-    }, 400); // 400ms UI debounce (backend geocoding service enforces strict 1.1s rate limiting)
+    debounceTimerRef.current = setTimeout(() => {
+      executeSearch(val);
+    }, 350);
   };
 
   const handleSelectResult = (item: GeocodeResult) => {
-    if (!isWithinIndiaBounds(item.latitude, item.longitude)) {
-      setErrorMsg('Selected location falls outside India boundaries. GeoRenew AI is restricted to India.');
-      return;
-    }
-
-    addRecentSearch(item.name || item.displayName);
+    const labelForHistory = [item.name, item.country].filter(Boolean).join(', ');
+    addRecentSearch(labelForHistory || item.displayName);
     setRecentList(getRecentSearches());
 
-    // 1. Check if an exact preloaded site exists at this coordinate
-    const preloaded = findMatchingPreloadedSite(item.latitude, item.longitude);
-    if (preloaded) {
-      onSelectSite(preloaded);
-    } else {
-      // 2. Generate an explicitly labeled indicative assessment
-      const assessment = generateIndicativeAssessmentForCoordinate(
-        item.latitude,
-        item.longitude,
-        item.name || item.displayName
-      );
-      onSelectSite(assessment);
-    }
+    const location = geocodeResultToGlobalLocation(item);
+    onSelectLocation(location);
 
     setQuery('');
     setIsOpen(false);
@@ -112,23 +131,51 @@ export const SearchBar: React.FC<SearchBarProps> = ({ onSelectSite, currentSite 
 
   const handleSelectRecent = async (text: string) => {
     setQuery(text);
-    setIsLoading(true);
     setIsOpen(true);
+    abortControllerRef.current?.abort();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
+    setIsLoading(true);
+    setErrorMsg(null);
     try {
-      const matches = await searchLocationsInIndia(text);
+      const matches = await searchLocationsGlobal(text, controller.signal);
+      if (controller.signal.aborted) return;
       setResults(matches);
       if (matches.length > 0) {
         handleSelectResult(matches[0]);
+      } else {
+        setErrorMsg(`Could not resolve "${text}".`);
       }
     } catch (err: any) {
-      setErrorMsg(err.message);
+      if (err?.name !== 'AbortError') {
+        setErrorMsg(err?.message || 'Failed to resolve location.');
+      }
     } finally {
-      setIsLoading(false);
+      if (!controller.signal.aborted) setIsLoading(false);
     }
   };
 
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (!isOpen) return;
+  const handleDetectMyLocation = async () => {
+    setIsDetectingGeo(true);
+    setErrorMsg(null);
+    try {
+      const detected = await detectCurrentBrowserLocation();
+      addRecentSearch(`${detected.name}, ${detected.country}`);
+      setRecentList(getRecentSearches());
+      onSelectLocation(detected);
+      setIsOpen(false);
+      setQuery('');
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Unable to detect browser location.');
+      setIsOpen(true);
+    } finally {
+      setIsDetectingGeo(false);
+    }
+  };
+
+  const handleKeyDown = async (e: React.KeyboardEvent) => {
+    if (!isOpen && e.key !== 'Enter') return;
 
     if (e.key === 'ArrowDown') {
       e.preventDefault();
@@ -143,20 +190,28 @@ export const SearchBar: React.FC<SearchBarProps> = ({ onSelectSite, currentSite 
       } else if (results.length > 0) {
         handleSelectResult(results[0]);
       } else if (query.trim()) {
-        // Direct coordinates search check
         const coords = parseCoordinates(query);
         if (coords) {
-          if (isWithinIndiaBounds(coords.lat, coords.lng)) {
+          setIsLoading(true);
+          try {
+            const rev = await reverseGeocodeGlobal(coords.lat, coords.lng);
             handleSelectResult({
-              displayName: `Point (${coords.lat.toFixed(4)}, ${coords.lng.toFixed(4)})`,
-              name: `Point (${coords.lat.toFixed(4)}, ${coords.lng.toFixed(4)})`,
+              id: `COORD-${coords.lat.toFixed(4)}-${coords.lng.toFixed(4)}`,
+              displayName: rev.displayName,
+              name: rev.name,
+              country: rev.country,
+              countryCode: rev.countryCode,
+              adminRegion: rev.adminRegion,
+              district: rev.district,
               latitude: coords.lat,
               longitude: coords.lng,
               source: 'Coordinate Input'
             });
-          } else {
-            setErrorMsg('Coordinates outside India boundaries (Lat 6.5N - 37.5N, Lon 68E - 97.5E).');
+          } finally {
+            setIsLoading(false);
           }
+        } else {
+          executeSearch(query);
         }
       }
     } else if (e.key === 'Escape') {
@@ -165,9 +220,11 @@ export const SearchBar: React.FC<SearchBarProps> = ({ onSelectSite, currentSite 
   };
 
   const clearSearch = () => {
+    abortControllerRef.current?.abort();
     setQuery('');
     setResults([]);
     setErrorMsg(null);
+    setIsLoading(false);
     setIsOpen(false);
   };
 
@@ -178,12 +235,12 @@ export const SearchBar: React.FC<SearchBarProps> = ({ onSelectSite, currentSite 
         <input
           type="text"
           className="search-input"
-          placeholder="Search Indian city, district, village or Lat, Long..."
+          placeholder="Search any city, country, address or lat, lon worldwide..."
           value={query}
           onChange={handleInputChange}
           onFocus={() => setIsOpen(true)}
           onKeyDown={handleKeyDown}
-          aria-label="Search location across India"
+          aria-label="Global location search"
         />
         {isLoading && <Loader2 className="loading-spinner" size={16} />}
         {query && !isLoading && (
@@ -191,6 +248,15 @@ export const SearchBar: React.FC<SearchBarProps> = ({ onSelectSite, currentSite 
             <X size={15} />
           </button>
         )}
+        <button
+          className="geo-detect-btn"
+          onClick={handleDetectMyLocation}
+          disabled={isDetectingGeo}
+          title="Use my current browser location"
+          aria-label="Detect current location"
+        >
+          {isDetectingGeo ? <Loader2 className="loading-spinner" size={15} /> : <LocateFixed size={15} />}
+        </button>
       </div>
 
       {isOpen && (
@@ -204,10 +270,13 @@ export const SearchBar: React.FC<SearchBarProps> = ({ onSelectSite, currentSite 
 
           {results.length > 0 && (
             <div className="search-results-group">
-              <div className="dropdown-section-title">Matching Locations in India</div>
+              <div className="dropdown-section-title">
+                <Globe size={12} />
+                <span>Global Search Results</span>
+              </div>
               {results.map((item, idx) => (
                 <div
-                  key={`${item.latitude}-${item.longitude}-${idx}`}
+                  key={`${item.id}-${idx}`}
                   className={`search-result-item ${activeIndex === idx ? 'active' : ''}`}
                   onClick={() => handleSelectResult(item)}
                 >
@@ -215,8 +284,8 @@ export const SearchBar: React.FC<SearchBarProps> = ({ onSelectSite, currentSite 
                   <div className="result-details">
                     <div className="result-name">{item.name}</div>
                     <div className="result-sub">
-                      {item.district ? `${item.district}, ` : ''}
-                      {item.state || 'India'} • {item.latitude.toFixed(3)}°N, {item.longitude.toFixed(3)}°E
+                      {[item.district, item.adminRegion, item.country].filter(Boolean).join(', ')} •{' '}
+                      {formatCoordinateDisplay(item.latitude, item.longitude)}
                     </div>
                   </div>
                   <span className="result-source-tag">{item.source}</span>
@@ -229,7 +298,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({ onSelectSite, currentSite 
             <div className="search-recent-group">
               <div className="dropdown-section-title">
                 <History size={12} />
-                <span>Recent Searches</span>
+                <span>Recent & Global Quick Picks</span>
               </div>
               <div className="recent-chips-container">
                 {recentList.map((rec) => (
@@ -247,8 +316,10 @@ export const SearchBar: React.FC<SearchBarProps> = ({ onSelectSite, currentSite 
           )}
 
           <div className="search-footer-hint">
-            <span>Current site: <strong>{currentSite.name}</strong> ({currentSite.state})</span>
-            <span className="hint-tag">India Only</span>
+            <span>
+              Active: <strong>{currentLocation.name}</strong> ({currentLocation.country})
+            </span>
+            <span className="hint-tag">Global Coverage</span>
           </div>
         </div>
       )}

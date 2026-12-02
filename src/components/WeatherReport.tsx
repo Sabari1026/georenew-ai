@@ -5,13 +5,14 @@ import {
   Droplets,
   Wind,
   Compass,
-  Thermometer,
   SunMedium,
   RefreshCw,
   Clock,
-  Radio
+  AlertCircle
 } from 'lucide-react';
 import { WeatherData } from '../types';
+import { DataStatusBadge } from './DataStatusBadge';
+import { degToCompassLabel } from '../utils/unitConversions';
 import './WeatherReport.css';
 
 interface WeatherReportProps {
@@ -27,52 +28,44 @@ export const WeatherReport: React.FC<WeatherReportProps> = ({
 }) => {
   if (isLoading && !weather) {
     return (
-      <div className="weather-card loading-state">
-        <div className="spinner-sm"></div>
-        <span>Fetching live meteorological telemetry...</span>
+      <div className="weather-card ui-card">
+        <div className="skeleton-pulse" style={{ height: 18, width: '60%', marginBottom: 12 }} />
+        <div className="skeleton-pulse" style={{ height: 42, width: '45%', marginBottom: 12 }} />
+        <div className="skeleton-pulse" style={{ height: 70, width: '100%' }} />
       </div>
     );
   }
 
   if (!weather) {
     return (
-      <div className="weather-card empty-state">
-        <span>No weather telemetry available.</span>
+      <div className="weather-card empty-state ui-card">
+        <span>No live weather telemetry loaded yet.</span>
         <button className="btn btn-sm btn-outline" onClick={onRefresh}>
-          Retry Fetch
+          Fetch Weather
         </button>
       </div>
     );
   }
 
-  const getStatusBadgeClass = (status: string) => {
-    switch (status) {
-      case 'Live':
-        return 'badge-live';
-      case 'Cached':
-        return 'badge-cached';
-      case 'Demo':
-        return 'badge-demo';
-      default:
-        return 'badge-unavailable';
-    }
-  };
+  const isUnavailable = weather.status === 'Unavailable';
 
   return (
     <div className="weather-card ui-card">
       <div className="card-header-row">
         <div className="header-title-group">
           <SunMedium size={16} className="section-icon" />
-          <h4>Live Weather Telemetry</h4>
+          <h4>Live Environmental Conditions</h4>
         </div>
         <div className="header-meta-group">
-          <span className={`badge ${getStatusBadgeClass(weather.status)}`}>
-            {weather.status === 'Live' ? '● LIVE' : weather.status.toUpperCase()}
-          </span>
+          <DataStatusBadge
+            status={isUnavailable ? 'UNAVAILABLE' : 'LIVE DATA'}
+            cached={weather.status === 'Cached' || weather.cached}
+            compact
+          />
           <button
             className="icon-refresh-btn"
             onClick={onRefresh}
-            title="Refresh Weather Telemetry"
+            title="Refresh Live Weather"
             disabled={isLoading}
           >
             <RefreshCw size={13} className={isLoading ? 'spinning' : ''} />
@@ -80,99 +73,123 @@ export const WeatherReport: React.FC<WeatherReportProps> = ({
         </div>
       </div>
 
-      <div className="weather-primary-readout">
-        <div className="temp-display">
-          <span className="temp-val">{Math.round(weather.temperatureC)}°C</span>
-          <span className="feels-like">Feels {Math.round(weather.feelsLikeC ?? weather.temperatureC)}°C</span>
+      {isUnavailable ? (
+        <div className="search-error-banner" style={{ borderRadius: 6, marginTop: 8 }}>
+          <AlertCircle size={15} />
+          <span>{weather.errorMessage || 'Live meteorological telemetry is unavailable.'}</span>
         </div>
-        <div className="weather-summary">
-          <span className="condition-badge">{weather.weatherConditionText}</span>
-          <span className="day-night-indicator">{weather.isDay ? '☀️ Daytime' : '🌙 Nighttime'}</span>
-        </div>
-      </div>
+      ) : (
+        <>
+          <div className="weather-primary-readout">
+            <div className="temp-display">
+              <span className="temp-val">
+                {weather.temperatureC !== null ? `${Math.round(weather.temperatureC)}°C` : 'N/A'}
+              </span>
+              <span className="feels-like">
+                Feels {weather.feelsLikeC !== null && weather.feelsLikeC !== undefined ? `${Math.round(weather.feelsLikeC)}°C` : 'N/A'}
+              </span>
+            </div>
+            <div className="weather-summary">
+              <span className="condition-badge">{weather.weatherConditionText}</span>
+              <span className="day-night-indicator">{weather.isDay ? '☀️ Daytime' : '🌙 Nighttime'}</span>
+            </div>
+          </div>
 
-      <div className="weather-telemetry-grid">
-        <div className="telemetry-item">
-          <div className="item-label">
-            <Cloud size={13} />
-            <span>Cloud Cover</span>
-          </div>
-          <div className="item-value">{weather.cloudCoverPercent}%</div>
-          <div className="mini-progress-track">
-            <div
-              className="mini-progress-fill cloud-fill"
-              style={{ width: `${weather.cloudCoverPercent}%` }}
-            ></div>
-          </div>
-        </div>
+          <div className="weather-telemetry-grid">
+            <div className="telemetry-item">
+              <div className="item-label">
+                <Cloud size={13} />
+                <span>Cloud Cover</span>
+              </div>
+              <div className="item-value">
+                {weather.cloudCoverPercent !== null ? `${weather.cloudCoverPercent}%` : 'N/A'}
+              </div>
+              {weather.cloudCoverPercent !== null && (
+                <div className="mini-progress-track">
+                  <div
+                    className="mini-progress-fill cloud-fill"
+                    style={{ width: `${weather.cloudCoverPercent}%` }}
+                  />
+                </div>
+              )}
+            </div>
 
-        <div className="telemetry-item">
-          <div className="item-label">
-            <Droplets size={13} />
-            <span>Humidity</span>
-          </div>
-          <div className="item-value">{weather.relativeHumidityPercent}%</div>
-          <div className="mini-progress-track">
-            <div
-              className="mini-progress-fill humidity-fill"
-              style={{ width: `${weather.relativeHumidityPercent}%` }}
-            ></div>
-          </div>
-        </div>
+            <div className="telemetry-item">
+              <div className="item-label">
+                <Droplets size={13} />
+                <span>Humidity</span>
+              </div>
+              <div className="item-value">
+                {weather.relativeHumidityPercent !== null ? `${weather.relativeHumidityPercent}%` : 'N/A'}
+              </div>
+              {weather.relativeHumidityPercent !== null && (
+                <div className="mini-progress-track">
+                  <div
+                    className="mini-progress-fill humidity-fill"
+                    style={{ width: `${weather.relativeHumidityPercent}%` }}
+                  />
+                </div>
+              )}
+            </div>
 
-        <div className="telemetry-item">
-          <div className="item-label">
-            <Wind size={13} />
-            <span>Surface Wind (10m)</span>
-          </div>
-          <div className="item-value">
-            {weather.windSpeedMps.toFixed(1)} <span className="unit">m/s</span>
-          </div>
-          <span className="sub-val">Gusts {weather.windGustsMps.toFixed(1)} m/s</span>
-        </div>
+            <div className="telemetry-item">
+              <div className="item-label">
+                <Wind size={13} />
+                <span>Wind (10m / 80m)</span>
+              </div>
+              <div className="item-value">
+                {weather.windSpeedMps !== null ? `${weather.windSpeedMps} m/s` : 'N/A'}
+                {weather.windSpeed80mMps !== null && weather.windSpeed80mMps !== undefined
+                  ? ` / ${weather.windSpeed80mMps} m/s`
+                  : ''}
+              </div>
+              <div className="item-sub">
+                Gusts: {weather.windGustsMps !== null ? `${weather.windGustsMps} m/s` : 'N/A'}
+              </div>
+            </div>
 
-        <div className="telemetry-item">
-          <div className="item-label">
-            <Compass size={13} />
-            <span>Direction</span>
+            <div className="telemetry-item">
+              <div className="item-label">
+                <Compass size={13} />
+                <span>Direction &amp; Precip</span>
+              </div>
+              <div className="item-value">
+                {weather.windDirectionDeg !== null
+                  ? `${weather.windDirectionDeg}° (${degToCompassLabel(weather.windDirectionDeg)})`
+                  : 'N/A'}
+              </div>
+              <div className="item-sub">
+                Precip: {weather.precipitationMm !== null ? `${weather.precipitationMm} mm` : 'N/A'}
+              </div>
+            </div>
           </div>
-          <div className="item-value">{weather.windDirectionDeg}°</div>
-          <span className="sub-val">{getCardinalDirection(weather.windDirectionDeg)}</span>
-        </div>
-      </div>
 
-      {weather.globalHorizontalIrradianceWm2 !== undefined && weather.globalHorizontalIrradianceWm2 > 0 && (
-        <div className="solar-irradiance-callout">
-          <span className="callout-lbl">Instantaneous Global Irradiance:</span>
-          <strong>{Math.round(weather.globalHorizontalIrradianceWm2)} W/m²</strong>
-        </div>
+          <div className="weather-telemetry-grid" style={{ marginTop: 8 }}>
+            <div className="telemetry-item">
+              <div className="item-label"><span>Shortwave Rad.</span></div>
+              <div className="item-value">
+                {weather.shortwaveRadiationWm2 !== null && weather.shortwaveRadiationWm2 !== undefined
+                  ? `${weather.shortwaveRadiationWm2} W/m²`
+                  : 'N/A'}
+              </div>
+            </div>
+            <div className="telemetry-item">
+              <div className="item-label"><span>Direct / Diffuse</span></div>
+              <div className="item-value" style={{ fontSize: 12 }}>
+                {weather.directNormalIrradianceWm2 ?? 'N/A'} / {weather.diffuseHorizontalIrradianceWm2 ?? 'N/A'} W/m²
+              </div>
+            </div>
+          </div>
+        </>
       )}
 
-      <div className="weather-card-footer">
-        <div className="provenance-info">
-          <Radio size={11} />
-          <span>Source: {weather.source}</span>
-        </div>
-        <div className="timestamp-info">
+      <div className="land-card-footer" style={{ marginTop: 10 }}>
+        <div className="provenance-tag">
           <Clock size={11} />
-          <span>{formatTimestamp(weather.timestamp)}</span>
+          <span>{new Date(weather.timestamp).toLocaleTimeString()}</span>
         </div>
+        <span className="source-label">{weather.source}</span>
       </div>
     </div>
   );
 };
-
-function getCardinalDirection(deg: number): string {
-  const directions = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
-  const index = Math.round((deg % 360) / 22.5);
-  return directions[index % 16];
-}
-
-function formatTimestamp(isoStr: string): string {
-  try {
-    const d = new Date(isoStr);
-    return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  } catch {
-    return 'Just now';
-  }
-}

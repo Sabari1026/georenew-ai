@@ -1,10 +1,22 @@
-// Site Assessment Service: Manages 200 site records, localStorage saved sites, and stats
-import { SiteAssessment, SavedSiteItem } from '../types';
+// Site Assessment & Persistence Service: Manages curated benchmarks + global bookmarks & recent searches
+import { SiteAssessment, SavedSiteItem, GlobalLocation } from '../types';
 import { siteAssessmentsData } from '../data/siteAssessmentsData';
 import { calculateHaversineDistanceKm } from '../data/assessmentEngine';
 
-const SAVED_SITES_STORAGE_KEY = 'georenew_saved_sites_v1';
-const RECENT_SEARCHES_STORAGE_KEY = 'georenew_recent_searches_v1';
+const SAVED_SITES_STORAGE_KEY = 'georenew_saved_sites_v2';
+const LEGACY_SAVED_SITES_KEY = 'georenew_saved_sites_v1';
+const RECENT_SEARCHES_STORAGE_KEY = 'georenew_recent_searches_v2';
+
+const DEFAULT_GLOBAL_SEARCHES = [
+  'Madurai, India',
+  'Dubai, UAE',
+  'Berlin, Germany',
+  'California, USA',
+  'Tokyo, Japan',
+  'Sydney, Australia',
+  'Reykjavik, Iceland',
+  'Cape Town, South Africa'
+];
 
 export function getAllSites(): SiteAssessment[] {
   return siteAssessmentsData;
@@ -15,7 +27,27 @@ export function getSiteById(id: string): SiteAssessment | undefined {
 }
 
 /**
- * Finds exact matching preloaded site if within 2.5 km, else returns null
+ * Converts a curated benchmark SiteAssessment into a GlobalLocation.
+ */
+export function siteToGlobalLocation(site: SiteAssessment): GlobalLocation {
+  return {
+    id: site.id,
+    name: site.name,
+    displayName: `${site.name}, ${site.district}, ${site.state}, ${site.country || 'India'}`,
+    country: site.country || 'India',
+    countryCode: 'IN',
+    adminRegion: site.state,
+    district: site.district,
+    latitude: site.latitude,
+    longitude: site.longitude,
+    source: site.sourceType,
+    isBenchmark: true,
+    benchmarkSite: site
+  };
+}
+
+/**
+ * Finds a nearby curated benchmark site within 2.5 km (optional reference context).
  */
 export function findMatchingPreloadedSite(lat: number, lng: number): SiteAssessment | null {
   for (const site of siteAssessmentsData) {
@@ -29,8 +61,37 @@ export function findMatchingPreloadedSite(lat: number, lng: number): SiteAssessm
 
 export function getSavedSites(): SavedSiteItem[] {
   try {
-    const raw = localStorage.getItem(SAVED_SITES_STORAGE_KEY);
-    return raw ? JSON.parse(raw) : [];
+    const rawV2 = localStorage.getItem(SAVED_SITES_STORAGE_KEY);
+    if (rawV2) {
+      return JSON.parse(rawV2) as SavedSiteItem[];
+    }
+
+    // Migrate legacy v1 saved sites if present
+    const rawV1 = localStorage.getItem(LEGACY_SAVED_SITES_KEY);
+    if (rawV1) {
+      const legacy = JSON.parse(rawV1) as Array<Partial<SavedSiteItem>>;
+      const migrated: SavedSiteItem[] = legacy.map((item) => {
+        const benchmark = item.id ? getSiteById(item.id) : undefined;
+        return {
+          id: item.id || 'UNKNOWN',
+          name: item.name || benchmark?.name || 'Saved Site',
+          state: item.state || benchmark?.state || '',
+          country: item.country || benchmark?.country || 'India',
+          latitude: item.latitude ?? benchmark?.latitude ?? 0,
+          longitude: item.longitude ?? benchmark?.longitude ?? 0,
+          savedAt: item.savedAt || new Date().toISOString(),
+          overallRecommendation: item.overallRecommendation || 'SOLAR',
+          solarScore: item.solarScore ?? 0,
+          windScore: item.windScore ?? 0,
+          installedCapacityKw: item.installedCapacityKw ?? 0,
+          locationSnapshot: benchmark ? siteToGlobalLocation(benchmark) : undefined
+        };
+      });
+      localStorage.setItem(SAVED_SITES_STORAGE_KEY, JSON.stringify(migrated));
+      return migrated;
+    }
+
+    return [];
   } catch (e) {
     console.error('Failed reading saved sites from localStorage', e);
     return [];
@@ -42,26 +103,37 @@ export function isSiteSaved(id: string): boolean {
   return list.some((item) => item.id === id);
 }
 
-export function toggleSaveSite(site: SiteAssessment): boolean {
+export function saveOrToggleLocation(params: {
+  location: GlobalLocation;
+  recommendation: string;
+  solarScore: number;
+  windScore: number;
+  installedCapacityKw: number;
+}): boolean {
+  const { location, recommendation, solarScore, windScore, installedCapacityKw } = params;
   const current = getSavedSites();
-  const exists = current.some((item) => item.id === site.id);
+  const exists = current.some((item) => item.id === location.id);
 
   let updated: SavedSiteItem[];
   let isNowSaved = false;
 
   if (exists) {
-    updated = current.filter((item) => item.id !== site.id);
+    updated = current.filter((item) => item.id !== location.id);
     isNowSaved = false;
   } else {
     const newItem: SavedSiteItem = {
-      id: site.id,
-      name: site.name,
-      state: site.state,
+      id: location.id,
+      name: location.name,
+      state: location.adminRegion || location.district || '',
+      country: location.country,
+      latitude: location.latitude,
+      longitude: location.longitude,
       savedAt: new Date().toISOString(),
-      overallRecommendation: site.overallRecommendation,
-      solarScore: site.solarSuitabilityScore,
-      windScore: site.windSuitabilityScore,
-      installedCapacityKw: site.recommendedSolarCapacityKw + site.recommendedWindCapacityKw
+      overallRecommendation: recommendation,
+      solarScore,
+      windScore,
+      installedCapacityKw,
+      locationSnapshot: location
     };
     updated = [newItem, ...current];
     isNowSaved = true;
@@ -76,12 +148,22 @@ export function toggleSaveSite(site: SiteAssessment): boolean {
   return isNowSaved;
 }
 
+export function removeSavedSiteById(id: string): SavedSiteItem[] {
+  const updated = getSavedSites().filter((s) => s.id !== id);
+  try {
+    localStorage.setItem(SAVED_SITES_STORAGE_KEY, JSON.stringify(updated));
+  } catch {
+    // ignore
+  }
+  return updated;
+}
+
 export function getRecentSearches(): string[] {
   try {
     const raw = localStorage.getItem(RECENT_SEARCHES_STORAGE_KEY);
-    return raw ? JSON.parse(raw) : ['Madurai', 'Bhadla', 'Khavda', 'Pavagada', 'Muppandal'];
+    return raw ? JSON.parse(raw) : DEFAULT_GLOBAL_SEARCHES;
   } catch {
-    return ['Madurai', 'Bhadla', 'Khavda', 'Pavagada', 'Muppandal'];
+    return DEFAULT_GLOBAL_SEARCHES;
   }
 }
 
@@ -90,7 +172,7 @@ export function addRecentSearch(query: string) {
   if (!clean) return;
   const current = getRecentSearches();
   const filtered = current.filter((item) => item.toLowerCase() !== clean.toLowerCase());
-  const updated = [clean, ...filtered].slice(0, 8);
+  const updated = [clean, ...filtered].slice(0, 10);
   try {
     localStorage.setItem(RECENT_SEARCHES_STORAGE_KEY, JSON.stringify(updated));
   } catch {

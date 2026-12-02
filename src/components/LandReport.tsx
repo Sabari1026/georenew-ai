@@ -1,42 +1,50 @@
 // src/components/LandReport.tsx
 import React from 'react';
-import { ShieldAlert, Mountain, Layers, Trees, Zap, Compass, AlertCircle, FileText } from 'lucide-react';
-import { SiteAssessment } from '../types';
-import { getLandAssessment } from '../services/landAssessmentService';
+import {
+  ShieldAlert,
+  Mountain,
+  Trees,
+  Zap,
+  Compass,
+  AlertCircle,
+  FileText,
+  Route
+} from 'lucide-react';
+import { GlobalEnvironmentalBundle, LandSuitabilityResult } from '../types';
+import { DataStatusBadge } from './DataStatusBadge';
 import './LandReport.css';
 
 interface LandReportProps {
-  site: SiteAssessment;
+  bundle: GlobalEnvironmentalBundle;
+  land: LandSuitabilityResult;
 }
 
-export const LandReport: React.FC<LandReportProps> = ({ site }) => {
-  const land = getLandAssessment(site);
+export const LandReport: React.FC<LandReportProps> = ({ bundle, land }) => {
+  const { elevation, landCover, infrastructure } = bundle;
 
   return (
     <div className="land-report-card ui-card">
       <div className="card-header-row">
         <div className="header-title-group">
           <Mountain size={16} className="section-icon" />
-          <h4>Land Intelligence & Terrain</h4>
+          <h4>Land Suitability &amp; Terrain</h4>
         </div>
-        <span className={`badge ${getConfidenceClass(land.confidence)}`}>
-          {land.confidence} Confidence
-        </span>
+        <DataStatusBadge provenance={land.provenance} compact />
       </div>
 
       <div className="land-primary-metrics">
         <div className="land-area-box">
-          <span className="box-lbl">Indicative Plot Area</span>
+          <span className="box-lbl">Solar / Wind Land Scores</span>
           <div className="area-number">
-            <span className="num">{site.landAreaHectares}</span>
-            <span className="unit">Hectares (~{Math.round(site.landAreaHectares * 2.471)} Acres)</span>
+            <span className="num">{land.solarLandScore}</span>
+            <span className="unit">/ {land.windLandScore} (of 100)</span>
           </div>
         </div>
 
         <div className="land-score-box">
-          <span className="box-lbl">Land Suitability Score</span>
+          <span className="box-lbl">Overall Land Score</span>
           <div className="score-val-row">
-            <span className="score-num">{site.landSuitabilityScore}</span>
+            <span className="score-num">{land.overallLandScore}</span>
             <span className="score-max">/100</span>
           </div>
         </div>
@@ -46,65 +54,75 @@ export const LandReport: React.FC<LandReportProps> = ({ site }) => {
         <div className="attr-row">
           <div className="attr-name">
             <Compass size={13} />
-            <span>Topography & Slope</span>
+            <span>Elevation &amp; Slope (DEM)</span>
           </div>
-          <strong className="attr-val">{land.slopeDegreesEstimated}</strong>
+          <strong className="attr-val">
+            {elevation.elevationM !== null ? `${elevation.elevationM} m` : 'Unavailable'} •{' '}
+            {elevation.slopeDegrees !== null
+              ? `${elevation.slopeDegrees}° (${elevation.aspectLabel})`
+              : 'Slope Unavailable'}
+          </strong>
         </div>
 
         <div className="attr-row">
           <div className="attr-name">
             <Trees size={13} />
-            <span>Land-Cover Class</span>
+            <span>Land Cover (ESA / Screening)</span>
           </div>
-          <strong className="attr-val">{land.landCoverClass}</strong>
+          <strong className="attr-val">{landCover.primaryClass}</strong>
         </div>
 
         <div className="attr-row">
           <div className="attr-name">
             <Zap size={13} />
-            <span>Grid Substation Proximity</span>
+            <span>Mapped Power Infra (OSM)</span>
           </div>
-          <strong className="attr-val">~{site.gridDistanceKm} km</strong>
+          <strong className="attr-val">
+            {infrastructure.nearestPowerInfraKm !== null
+              ? `~${infrastructure.nearestPowerInfraKm} km (${infrastructure.powerFeatureCount} features)`
+              : infrastructure.provenance.status === 'UNAVAILABLE'
+              ? 'Unavailable'
+              : 'None mapped <= 15 km'}
+          </strong>
         </div>
 
         <div className="attr-row">
           <div className="attr-name">
-            <ShieldAlert size={13} />
-            <span>Eco-Sensitive Buffer</span>
+            <Route size={13} />
+            <span>Nearest Road / Settlement</span>
           </div>
-          <strong className="attr-val">{site.protectedAreaBufferKm} km clearance</strong>
+          <strong className="attr-val">
+            {infrastructure.nearestRoadKm !== null ? `Road ~${infrastructure.nearestRoadKm} km` : 'Road N/A'} •{' '}
+            {infrastructure.nearestSettlementKm !== null ? `Town ~${infrastructure.nearestSettlementKm} km` : 'Town N/A'}
+          </strong>
         </div>
       </div>
 
-      {/* Mandatory Field Verification & Provenance Alert */}
+      {land.excluded && land.exclusionReasons.length > 0 && (
+        <div className="land-disclaimer-banner" style={{ borderColor: 'var(--status-danger)', background: 'var(--status-danger-bg)' }}>
+          <ShieldAlert size={14} className="disclaimer-icon" style={{ color: 'var(--status-danger)' }} />
+          <div className="disclaimer-text">
+            <strong style={{ color: 'var(--status-danger)' }}>Hard Exclusion Triggered</strong>
+            <p>{land.exclusionReasons.join(' ')}</p>
+          </div>
+        </div>
+      )}
+
       <div className="land-disclaimer-banner">
         <AlertCircle size={14} className="disclaimer-icon" />
         <div className="disclaimer-text">
-          <strong>Field Verification Strictly Required</strong>
-          <p>{land.disclaimer}</p>
+          <strong>Regional Screening Notice</strong>
+          <p>{land.screeningNotice} {landCover.precisionNote}</p>
         </div>
       </div>
 
       <div className="land-card-footer">
         <div className="provenance-tag">
           <FileText size={11} />
-          <span>Cadastral Model: Simulated Parcel Profile</span>
+          <span>{elevation.provenance.status}</span>
         </div>
-        <span className="source-label">{site.sourceType}</span>
+        <span className="source-label">{landCover.provenance.source}</span>
       </div>
     </div>
   );
 };
-
-function getConfidenceClass(conf: string): string {
-  switch (conf) {
-    case 'High':
-      return 'badge-live';
-    case 'Moderate':
-      return 'badge-cached';
-    case 'Preliminary':
-      return 'badge-demo';
-    default:
-      return 'badge-unavailable';
-  }
-}

@@ -1,17 +1,6 @@
-// src/pages/About.tsx
+// src/pages/About.tsx — Global Architecture, Methodology & Data Provenance
 import React from 'react';
-import {
-  ShieldCheck,
-  Compass,
-  Sun,
-  Wind,
-  Layers,
-  FileCheck,
-  Radio,
-  Database,
-  AlertTriangle,
-  ExternalLink
-} from 'lucide-react';
+import { ShieldCheck, Compass, Radio, AlertTriangle } from 'lucide-react';
 import './About.css';
 
 export const About: React.FC = () => {
@@ -20,119 +9,99 @@ export const About: React.FC = () => {
       <div className="about-hero ui-card">
         <div className="hero-badge">
           <ShieldCheck size={16} />
-          <span>GeoRenew AI • Technical Architecture & Methodology</span>
+          <span>GeoRenew AI • Global Renewable Intelligence Architecture</span>
         </div>
-        <h2>Intelligent Renewable Energy Site Selection & Profitability Analysis Platform</h2>
+        <h2>Worldwide Frontend-Only Geospatial &amp; Renewable Energy Feasibility Platform</h2>
         <p className="hero-lead">
-          GeoRenew AI is an India-focused geospatial decision-support dashboard designed to assist renewable project developers, EPC engineers, financial underwriters, and public planning agencies in evaluating utility-scale and distributed solar, wind, and hybrid opportunities across all Indian states and Union Territories.
+          GeoRenew AI evaluates solar PV, wind turbine, and hybrid potential for any location on Earth using public meteorological, elevation, land-cover, and OpenStreetMap services—running 100% client-side with IndexedDB/localStorage caching.
         </p>
       </div>
 
       <div className="about-grid">
-        {/* Core Calculation Methodology */}
         <div className="about-card ui-card">
           <div className="card-title-row">
             <Compass size={18} className="title-icon" />
-            <h3>Calculation Engine & Physical Formulas</h3>
+            <h3>Engineering &amp; Financial Methodology</h3>
           </div>
 
           <div className="method-section">
-            <h4>1. Solar Photovoltaic Generation</h4>
+            <h4>1. Solar Intelligence Engine</h4>
             <p>
-              Installed DC capacity is calculated from module count and individual nameplate wattage:
+              Uses 12-month historical daily solar irradiation (<code>shortwave_radiation_sum</code> converted from MJ/m² to kWh/m²/day via ÷3.6), DNI/DHI, sunshine hours, cloud impact, and plane-of-array tilt/orientation factors:
             </p>
             <div className="formula-box">
-              <code>Installed Solar (kWp) = (Panel Count × Panel Wattage in W) ÷ 1,000</code>
-            </div>
-            <p>
-              Annual indicative yield is modeled through the Performance Ratio (PR ~0.78 benchmark) applied against the regional Global Horizontal Irradiance (GHI):
-            </p>
-            <div className="formula-box">
-              <code>Annual Solar Energy (kWh) = Installed Solar (kWp) × Specific Yield (kWh/kWp/year)</code>
+              <code>Annual Energy (kWh) = Installed Capacity (kWp) × Annual Equivalent Peak Sun Hours × Effective PR</code>
             </div>
           </div>
 
           <div className="method-section">
-            <h4>2. Wind Turbine Farm Output</h4>
+            <h4>2. Wind Intelligence Engine</h4>
             <p>
-              Turbine installed nameplate rating is scaled by unit rating (e.g., 2.0 MW to 3.0 MW models):
+              Distinguishes modelled 100m ERA5 reanalysis wind speeds from log-law extrapolated hub-height estimates and integrates a pitch-regulated turbine power curve (cut-in, rated, cut-out) over a Rayleigh wind distribution (not a linear speed-power formula).
             </p>
-            <div className="formula-box">
-              <code>Installed Wind Capacity (kW) = Number of Turbines × Rated Turbine kW</code>
-            </div>
-            <p>
-              Annual wind generation is derived using hub-height (100m) capacity factors:
-            </p>
-            <div className="formula-box">
-              <code>Annual Wind Energy (kWh) = Installed Wind (kW) × 8,760 hours × Capacity Factor</code>
-            </div>
           </div>
 
           <div className="method-section">
-            <h4>3. Capital Economics & Payback</h4>
-            <div className="formula-box">
-              <code>Annual Cash Flow = Gross Generation × Tariff (₹/kWh) − Annual O&M (1.5% Capex)</code>
-              <code>Simple Payback (Years) = Total Capex ÷ Annual Operating Cash Flow</code>
-            </div>
+            <h4>3. Rule-Based Decision &amp; Land Screening</h4>
+            <p>
+              Combines resource potential (45%), terrain slope/elevation (20%), ESA WorldCover/land class (25%), and OSM road/grid proximity (10%) with hard ecological/water/slope exclusions. Output categories (<code>SOLAR</code>, <code>WIND</code>, <code>HYBRID</code>, <code>UNSUITABLE</code>) come from a deterministic rule-based engine—never claiming trained ML inference.
+            </p>
+          </div>
+
+          <div className="method-section">
+            <h4>4. Multi-Currency Profitability</h4>
+            <p>
+              Supports <code>USD</code>, <code>EUR</code>, <code>INR</code>, <code>GBP</code>, <code>AED</code>, <code>JPY</code>, and <code>AUD</code> with editable tariffs, O&amp;M, project lifetime, discount rate, debt financing, LCOE, and cumulative cash-flow projections.
+            </p>
           </div>
         </div>
 
-        {/* Data Provenance & Transparency */}
         <div className="about-card ui-card">
           <div className="card-title-row">
             <Radio size={18} className="title-icon" />
-            <h3>Data Provenance & Live Integrations</h3>
+            <h3>Global Data Sources &amp; Provenance Labels</h3>
           </div>
 
           <div className="provenance-table">
             <div className="prov-row live-row">
-              <div className="prov-badge badge badge-live">Genuinely Live</div>
+              <div className="prov-badge badge badge-live">LIVE DATA</div>
               <div className="prov-details">
-                <strong>Open-Meteo Meteorological Telemetry</strong>
-                <p>Real-time surface temperature, cloud cover %, relative humidity, 10m wind speed, gusts, and solar irradiance fetched directly per latitude/longitude.</p>
+                <strong>Open-Meteo Forecast &amp; Geocoding + OSM</strong>
+                <p>Real-time weather, instantaneous solar radiation, 10m/80m wind, worldwide place search, and Overpass infrastructure queries.</p>
               </div>
             </div>
 
             <div className="prov-row live-row">
-              <div className="prov-badge badge badge-live">Genuinely Live</div>
+              <div className="prov-badge badge badge-historical">HISTORICAL DATA</div>
               <div className="prov-details">
-                <strong>OSM Nominatim Geocoding API</strong>
-                <p>India-restricted search (<code>countrycodes=in</code>) with request throttling (1.1s debounce) and reverse geocoding for clicked coordinates.</p>
-              </div>
-            </div>
-
-            <div className="prov-row live-row">
-              <div className="prov-badge badge badge-live">Genuinely Live</div>
-              <div className="prov-details">
-                <strong>OpenStreetMap Cartographic Raster Tiles</strong>
-                <p>Global standard cartographic tiles served dynamically for leaflet pan and zoom.</p>
+                <strong>Open-Meteo ERA5 Archive (12 Months)</strong>
+                <p>Daily &amp; hourly reanalysis time series for solar GHI/DNI/DHI, sunshine hours, temperature, and 10m/100m wind seasonality.</p>
               </div>
             </div>
 
             <div className="prov-row demo-row">
-              <div className="prov-badge badge badge-demo">Demonstration Data</div>
+              <div className="prov-badge badge badge-modelled">MODELLED ESTIMATE</div>
               <div className="prov-details">
-                <strong>200 Validated Indian Site Benchmarks</strong>
-                <p>Preloaded local dataset spanning all 34 states and union territories with physically realistic GHI, 100m hub-height wind speed, terrain slope, and financial scenarios.</p>
+                <strong>Copernicus DEM 90m, ESA WorldCover &amp; Yield/Finance Models</strong>
+                <p>5-point slope/aspect gradients, land-cover screening, power-curve energy yields, and illustrative CAPEX/OPEX/LCOE projections.</p>
               </div>
             </div>
 
             <div className="prov-row demo-row">
-              <div className="prov-badge badge badge-demo">Demonstration Data</div>
+              <div className="prov-badge badge badge-unavailable">UNAVAILABLE</div>
               <div className="prov-details">
-                <strong>Simulated Parcel & Cadastral Profiles</strong>
-                <p>Indicative land availability and buffers. Does not connect to private land registries or government revenue cadastres.</p>
+                <strong>Transparent Failure Handling</strong>
+                <p>If any upstream API fails or is rate-limited and no cache exists, metrics are explicitly marked Unavailable rather than fabricated.</p>
               </div>
             </div>
           </div>
 
-          {/* Legal / Engineering Disclaimer */}
           <div className="mandatory-disclaimer-box">
             <AlertTriangle size={18} className="alert-ico" />
             <div>
-              <strong>Engineering & Legal Disclaimer</strong>
+              <strong>Regional Screening Disclaimer</strong>
               <p>
-                GeoRenew AI outputs are indicative decision-support benchmarks intended for early-stage screening. No calculation generated by this platform constitutes a bankable feasibility study, legal title verification, geotechnical warranty, or environmental clearance. Final investment decisions require on-site meteorological mast campaigns (minimum 12 months for wind), Pyranometer calibration, cadastral demarcation, soil resistivity testing, and statutory state DISCOM connectivity approval.
+                GeoRenew AI provides regional early-stage screening. It does not replace on-site pyranometer/LiDAR campaigns, geotechnical soil testing, cadastral boundary/title clearance, or statutory grid connection studies.
               </p>
             </div>
           </div>
